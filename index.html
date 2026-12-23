@@ -191,7 +191,7 @@ const BUILTIN=[
  {id:'sport',name:'الرياضة',type:'sport',color:'#0891b2'},
 ];
 const COLORS=['#2563eb','#7c3aed','#16a34a','#ea580c','#ca8a04','#db2777','#0891b2','#dc2626','#4b5563','#0d9488'];
-const fresh=()=>({v:1,name:'',sections:BUILTIN.map(s=>({...s,builtin:true})),tasks:[],habits:[],goals:[],health:{goals:[],weights:[],daily:{},metrics:defMetrics(),meals:[]},sport:{sports:[],clubs:[],sessions:[]},deen:defDeen(),econ:{notes:[],plans:[]},master:null,learn:[],ideas:[],items:[],money:freshMoney(),theme:'light',wsDay:1,startDate:today()});
+const fresh=()=>({v:1,name:'',sections:BUILTIN.map(s=>({...s,builtin:true})),tasks:[],habits:[],goals:[],health:{goals:[],weights:[],daily:{},metrics:defMetrics(),meals:[]},sport:{sports:[],clubs:[],sessions:[]},deen:defDeen(),econ:{notes:[],plans:[]},master:null,masterHistory:[],learn:[],ideas:[],items:[],money:freshMoney(),theme:'light',wsDay:1,startDate:today()});
 function migrate(d){
  const f=fresh();
  for(const k in f)if(d[k]===undefined)d[k]=f[k];
@@ -1506,20 +1506,58 @@ function devIndex(f,t){
  return{rows,self:ss,p:vals.length?avg(vals):null};
 }
 const catsOf=sid=>M().cats.filter(c=>c.sec===sid||(sid==='sport'&&c.sport&&!c.sec));
+const MUNITS={d:'أيام',m:'أشهر',y:'سنوات'};
+const MPRESETS=[[20,'d'],[1,'m'],[2,'m'],[6,'m'],[1,'y'],[5,'y'],[10,'y']];
+function durLabel(n,u){n=+n;const W={d:['يوم','يومان','أيام','يومًا'],m:['شهر','شهران','أشهر','شهرًا'],y:['سنة','سنتان','سنوات','سنة']}[u]||['','','',''];
+ return n===1?W[0]:n===2?W[1]:n<=10?n+' '+W[2]:n+' '+W[3]}
+function planEnd(st,n,u){n=Math.max(1,Math.round(+n||1));return u==='d'?addD(st,n-1):addD(addMonths(st,u==='y'?n*12:n),-1)}
+function masterUnit(m){return m.unit?[m.n,m.unit]:[m.months||6,'m']}
+function presetChips(){return MPRESETS.map(([n,u])=>`<button class="tag" style="min-height:38px" data-act="k_start" data-n="${n}" data-u="${u}">${esc(durLabel(n,u))}</button>`).join('')}
 function masterCard(){
  const c=col('self'),m=S.master,t=today(),ws=weekStart(t),W=devIndex(ws,t);
- if(!m)return `<div class="hero" style="--c:${c};margin-top:12px"><b style="font-size:18px">خطة تطوير الذات</b>
-  <p class="sub">هي الأم التي تجمع كل مجالاتك: منها تخرج أهدافك، ومن الأهداف تخرج مهامك اليومية والأسبوعية.</p>
-  <div class="f"><button class="btn c" data-act="k_start" data-n="6">ابدأ خطة 6 أشهر من اليوم</button><button class="btn ghost" data-act="k_edit">مدة أخرى</button></div></div>`;
+ const past=(S.masterHistory||[]).slice(-3).reverse();
+ const hist=past.length?`<details style="margin-top:8px"><summary class="sub" style="cursor:pointer;padding:6px 0">خططك السابقة (${(S.masterHistory||[]).length})</summary>${past.map(h=>`<p class="sub" style="margin:4px 0">${esc(h.title)} · ${esc(durLabel(...masterUnit(h)))} · ${esc(fmtShort(h.start))} – ${esc(fmtShort(h.end))} · المؤشر ${h.score==null?'—':Math.round(h.score)+'%'}</p>`).join('')}</details>`:'';
+ if(!m)return `<div class="hero" style="--c:${c};margin-top:12px"><b style="font-size:18px">خطة تطوير الذات (اختيارية)</b>
+  <p class="sub">اختر المدة التي تناسبك، والخطة تجمع كل مجالاتك في مؤشر واحد. تقدر تغيّرها أو تنهيها متى شئت.</p>
+  <div class="chips" style="gap:6px;margin-top:10px">${presetChips()}<button class="tag" style="min-height:38px" data-act="k_edit">مدة أخرى</button></div>${hist}</div>`;
  const tot=Math.max(1,Math.round((pd(m.end)-pd(m.start))/864e5)+1),day=Math.min(tot,Math.max(0,Math.round((pd(t)-pd(m.start))/864e5)+1)),tp=Math.round(day/tot*100);
- const A=devIndex(m.start,t);
+ const A=devIndex(m.start,t<m.end?t:m.end),ended=t>m.end;
  const fromGoals=dayTasks(t).filter(x=>x.goal),fg=fromGoals.filter(x=>x.done).length;
+ if(ended)return `<div class="hero" style="--c:${c};margin-top:12px"><b style="font-size:18px">انتهت «${esc(m.title||'خطة تطوير الذات')}»</b>
+  <p class="sub">${esc(durLabel(...masterUnit(m)))} من ${esc(fmtShort(m.start))} إلى ${esc(fmtShort(m.end))} · مؤشرك فيها ${A.p==null?'—':Math.round(A.p)+'%'}</p>
+  <p class="sub" style="margin-top:8px">ابدأ خطة جديدة بالمدة التي تريدها، أو مدّد هذه الخطة:</p>
+  <div class="chips" style="gap:6px;margin-top:6px">${presetChips()}<button class="tag" style="min-height:38px" data-act="k_edit">تمديد أو مدة أخرى</button></div>${hist}</div>`;
  return `<div class="hero" style="--c:${c};margin-top:12px">
   <div style="display:flex;align-items:center;gap:14px"><span class="ring" style="--p:${Math.round(W.p??0)};background:conic-gradient(${c} calc(var(--p)*1%),var(--card) 0)"><b style="background:color-mix(in srgb,${c} 10%,var(--card));color:var(--ink)">${W.p==null?'—':Math.round(W.p)+'%'}</b></span>
-  <div style="flex:1"><b style="font-size:18px">${esc(m.title||'خطة تطوير الذات')}</b><p class="sub">مؤشر هذا الأسبوع · منذ البداية ${A.p==null?'—':Math.round(A.p)+'%'}</p></div>
+  <div style="flex:1"><b style="font-size:18px">${esc(m.title||'خطة تطوير الذات')}</b><p class="sub">${esc(durLabel(...masterUnit(m)))} · مؤشر هذا الأسبوع · منذ البداية ${A.p==null?'—':Math.round(A.p)+'%'}</p></div>
   <button class="ib" data-act="k_edit" aria-label="تعديل الخطة">${ic('edit',18)}</button></div>
   <div class="bar2" style="margin-top:12px;background:var(--card)"><span style="width:${tp}%"></span></div>
-  <p class="sub" style="margin-top:6px">اليوم ${day} من ${tot} · ${esc(fmtShort(m.start))} – ${esc(fmtShort(m.end))}${fromGoals.length?` · مهام اليوم من أهدافك ${fg} من ${fromGoals.length}`:''}</p></div>`;
+  <p class="sub" style="margin-top:6px">اليوم ${day} من ${tot} · ${esc(fmtShort(m.start))} – ${esc(fmtShort(m.end))}${fromGoals.length?` · مهام اليوم من أهدافك ${fg} من ${fromGoals.length}`:''}</p>${hist}</div>`;
+}
+function masterSheet(){
+ const m=S.master,ended=m&&today()>m.end,[n,u]=m&&!ended?masterUnit(m):[6,'m'];
+ sheet(`<h3 style="color:${col('self')}">${m&&!ended?'تعديل الخطة':'خطة جديدة'}</h3><form data-form="k_master" data-mode="${m&&!ended?'edit':'new'}">
+  <label class="l">الاسم</label><input class="in" name="title" value="${esc(m&&!ended?m.title:'خطة تطوير الذات')}" style="width:100%">
+  <label class="l">من</label><input class="in" type="date" name="start" value="${esc(m&&!ended?m.start:today())}" style="width:100%">
+  <label class="l">المدة</label><div class="f" style="margin-top:0"><input class="in" name="n" inputmode="numeric" value="${esc(n)}" aria-label="العدد" style="flex:0 1 110px">${sel('unit',Object.entries(MUNITS),u,'aria-label="الوحدة"')}</div>
+  ${ended?`<label class="l"><input type="checkbox" name="extend"> مدّد الخطة المنتهية بدل خطة جديدة (تُضاف المدة إلى نهايتها)</label>`:''}
+  <div class="f" style="margin-top:16px"><button class="btn" style="flex:1;background:${col('self')};color:#fff">حفظ</button>${m?`<button type="button" class="btn red" data-act="k_end">${ended?'إغلاق الخطة':'إنهاء الخطة'}</button>`:''}</div></form>`);
+}
+function archiveMaster(){const m=S.master;if(!m)return;const e=today()<m.end?today():m.end;(S.masterHistory??=[]).push({...m,end:e,score:devIndex(m.start,e<m.start?m.start:e).p})}
+function linkAct(a,d){
+ switch(a){
+  case'k_start':{archiveMaster();const st=today(),n=+d.n,u=d.u||'m';S.master={title:'خطة تطوير الذات',start:st,n,unit:u,end:planEnd(st,n,u)};save();render();return toast('بدأت خطتك لمدة '+durLabel(n,u))}
+  case'k_edit':return masterSheet();
+  case'k_end':return confirmSheet('إنهاء خطة تطوير الذات؟ أهدافك وبياناتك تبقى، والخطة تُحفظ في خططك السابقة.','إنهاء',()=>{archiveMaster();S.master=null;save();render()});
+ }
+}
+function linkSubmit(k,f,v){
+ if(k!=='k_master')return;
+ const n=Math.max(1,Math.round(num(v('n'))||1)),u=v('unit')||'m',title=v('title')||'خطة تطوير الذات';
+ if(f.elements.extend?.checked&&S.master){const m=S.master,start=m.start,newEnd=u==='d'?addD(m.end,n):addD(addMonths(addD(m.end,1),u==='y'?n*12:n),-1);
+  Object.assign(m,{title,end:newEnd});delete m.months;const days=Math.round((pd(newEnd)-pd(start))/864e5)+1;m.n=days;m.unit='d';toast('مُدّدت الخطة حتى '+fmtShort(newEnd));return}
+ if(f.dataset.mode==='new')archiveMaster();
+ const st=v('start')||today();S.master={title,start:st,n,unit:u,end:planEnd(st,n,u)};toast('حُفظت الخطة: '+durLabel(n,u));
 }
 function areasBlock(){
  const t=today(),ws=weekStart(t),W=devIndex(ws,t);
@@ -1540,25 +1578,6 @@ function secGoalsBlock(s){
  <button class="btn ghost" style="margin-top:10px" data-act="p_goal" data-k="g" data-area="${esc(s.id)}">هدف لهذا المجال</button>
  ${sp?`<p class="sub" style="margin-top:8px">صرفت على هذا المجال هذا الشهر ${esc(fm(sp))} من المالية.</p>`:''}</div>`;
 }
-function masterSheet(){
- const m=S.master||{};
- sheet(`<h3 style="color:${col('self')}">خطة تطوير الذات</h3><form data-form="k_master">
-  <label class="l">الاسم</label><input class="in" name="title" value="${esc(m.title||'خطة تطوير الذات')}" style="width:100%">
-  <div class="f"><div style="flex:1"><label class="l" style="margin-top:0">من</label><input class="in" type="date" name="start" value="${esc(m.start||today())}" style="width:100%"></div>
-  <div style="flex:1"><label class="l" style="margin-top:0">المدة بالأشهر</label><input class="in" name="months" inputmode="numeric" value="${esc(m.months||6)}" style="width:100%"></div></div>
-  <div class="f" style="margin-top:16px"><button class="btn" style="flex:1;background:${col('self')};color:#fff">حفظ</button>${S.master?`<button type="button" class="btn red" data-act="k_end">إنهاء الخطة</button>`:''}</div></form>`);
-}
-function linkAct(a,d){
- switch(a){
-  case'k_start':{const st=today();S.master={title:'خطة تطوير الذات',start:st,months:+d.n,end:addD(addMonths(st,+d.n),-1)};save();render();return toast('بدأت خطتك لمدة '+d.n+' أشهر')}
-  case'k_edit':return masterSheet();
-  case'k_end':return confirmSheet('إنهاء خطة تطوير الذات؟ أهدافك وبياناتك تبقى.','إنهاء',()=>{S.master=null;save();render()});
- }
-}
-function linkSubmit(k,f,v){
- if(k==='k_master'){const st=v('start')||today(),mo=Math.max(1,Math.round(num(v('months'))||6));S.master={title:v('title')||'خطة تطوير الذات',start:st,months:mo,end:addD(addMonths(st,mo),-1)};toast('حُفظت الخطة');return}
-}
-
 /* ========== النوافذ السفلية ========== */
 function sheet(html,onOpen){
  $('#layer').innerHTML=`<div class="scrim" data-act="close"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div></div>`;
