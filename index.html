@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>حياتي</title>
-<meta name="claude:search" content="تطبيق بسيط لتنظيم الحياة اليومية يعمل بدون إنترنت ويحفظ البيانات على الجهاز. فيه أقسام ملونة للمهام اليومية والأسبوعية، وتطوير الذات والعادات، والصحة والوزن، والتعلم، والأفكار السريعة، والمالية بالميزانية والصناديق والديون، ونسب إنجاز وتقارير أسبوعية وشهرية، ومنع الصرف بلا رصيد، والرياضة بالأندية والاشتراكات، والأكل والدايت، والجانب الديني بالصلوات والأذكار والورد، والمجال الاقتصادي، والتعلم كمرجع، مع إمكانية إضافة أقسام جديدة. فيه وضع داكن وأبيض. واجهة بيضاء نظيفة على طريقة نوشن، مع شريط سفلي وزر إضافة.">
+<meta name="claude:search" content="تطبيق بسيط لتنظيم الحياة اليومية يعمل بدون إنترنت ويحفظ البيانات على الجهاز. فيه أقسام ملونة للمهام اليومية والأسبوعية، وتطوير الذات والعادات، والصحة والوزن، والتعلم، والأفكار السريعة، والمالية بالميزانية والصناديق والديون، ونسب إنجاز وتقارير أسبوعية وشهرية، ومنع الصرف بلا رصيد، والرياضة بالأندية والاشتراكات، والأكل والدايت، والجانب الديني بالصلوات والأذكار والورد، والمجال الاقتصادي بخطط المشاريع التجارية، والتعلم كمرجع، مع إمكانية إضافة أقسام جديدة. فيه وضع داكن وأبيض. واجهة بيضاء نظيفة على طريقة نوشن، مع شريط سفلي وزر إضافة.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -191,7 +191,7 @@ const BUILTIN=[
  {id:'sport',name:'الرياضة',type:'sport',color:'#0891b2'},
 ];
 const COLORS=['#2563eb','#7c3aed','#16a34a','#ea580c','#ca8a04','#db2777','#0891b2','#dc2626','#4b5563','#0d9488'];
-const fresh=()=>({v:1,name:'',sections:BUILTIN.map(s=>({...s,builtin:true})),tasks:[],habits:[],goals:[],health:{goals:[],weights:[],daily:{},metrics:defMetrics(),meals:[]},sport:{sports:[],clubs:[],sessions:[]},deen:defDeen(),econ:{notes:[]},learn:[],ideas:[],items:[],money:freshMoney(),theme:'light',wsDay:1,startDate:today()});
+const fresh=()=>({v:1,name:'',sections:BUILTIN.map(s=>({...s,builtin:true})),tasks:[],habits:[],goals:[],health:{goals:[],weights:[],daily:{},metrics:defMetrics(),meals:[]},sport:{sports:[],clubs:[],sessions:[]},deen:defDeen(),econ:{notes:[],plans:[]},learn:[],ideas:[],items:[],money:freshMoney(),theme:'light',wsDay:1,startDate:today()});
 function migrate(d){
  const f=fresh();
  for(const k in f)if(d[k]===undefined)d[k]=f[k];
@@ -1330,11 +1330,15 @@ function deenItemSheet(it){
   <div class="f" style="margin-top:16px"><button class="btn" style="flex:1;background:${col('deen')};color:#fff">حفظ</button>${it?`<button type="button" class="btn red" data-act="r_delItem" data-id="${it.id}">حذف</button>`:''}</div></form>`);
 }
 /* ========== المجال الاقتصادي ========== */
-function econSummary(){const l=S.learn.filter(x=>x.area==='econ'&&!x.done).length;return l?`${l} موضوع قيد التعلم`:S.econ.notes.length?`${S.econ.notes.length} درس محفوظ`:'ما تتعلمه لمصالحك التجارية'}
+function econSummary(){const pl=S.econ.plans.filter(p=>!p.done);if(pl.length){const p=pl[0];return `${pl.length} ${pl.length===1?'خطة':'خطط'} · ${p.title} ${Math.round(planPct(p))}%`}const l=S.learn.filter(x=>x.area==='econ'&&!x.done).length;return l?`${l} موضوع قيد التعلم`:S.econ.notes.length?`${S.econ.notes.length} درس محفوظ`:'ما تتعلمه لمصالحك التجارية'}
 function vEcon(s){
  const c=s.color,lr=S.learn.filter(x=>x.area==='econ').sort((a,b)=>a.done-b.done).map(o=>goalRow(o,'l:'+o.id,c)).join('');
  const notes=S.econ.notes.slice().sort((a,b)=>b.at-a.at);
- return `<div style="--c:${c}">${head(s.name,c,'ما تتعلمه ليفيد مصالحك التجارية')}
+ const pr=planRows();
+ return `<div style="--c:${c}">${head(s.name,c,'خططك التجارية وما تتعلمه لمصالحك')}
+ <h2>خططي التجارية</h2>
+ ${pr?`<div class="list">${pr}</div>`:`<div class="empty">مثال: الاستيراد من الصين. اكتب هدفك وأفكارك، ثم خطوات مثل السفر وتعلم اللغة الصينية وإيجاد المورد.</div>`}
+ <button class="btn c" style="margin-top:10px" data-act="x_new">خطة جديدة</button>
  <h2>مواضيع أتعلمها</h2>
  ${lr?`<div class="list">${lr}</div>`:`<div class="empty">مثال: التفاوض، التسويق، إدارة المخزون، الاستيراد.</div>`}
  <button class="btn c" style="margin-top:10px" data-act="p_goal" data-k="l" data-area="econ">موضوع جديد</button>
@@ -1380,6 +1384,85 @@ function deenSubmit(k,f,v){
    if(f.dataset.id)Object.assign(dItems().find(x=>x.id===f.dataset.id),o);else dItems().push({id:'d'+uid(),...o});return}
   case'r_note':S.econ.notes.push({id:uid(),text:v('text'),date:today(),at:now});toast('حُفظ الدرس');return;
   case'r_noteSave':S.econ.notes.find(x=>x.id===f.dataset.id).text=v('text');return;
+ }
+}
+
+/* ========== التخطيط التجاري ========== */
+const plans=()=>S.econ.plans;
+const planOf=id=>plans().find(p=>p.id===id);
+function stepDone(st){
+ if(st.task){const t=S.tasks.find(x=>x.id===st.task);if(t)return!!t.done}
+ if(st.learn){const o=S.learn.find(x=>x.id===st.learn);if(o)return!!o.done}
+ return!!st.done;
+}
+function stepLink(st){
+ if(st.task){const t=S.tasks.find(x=>x.id===st.task);if(t)return`مهمة ${t.kind==='week'?'أسبوعية':'يوم '+fmtShort(t.date)}`}
+ if(st.learn){const o=S.learn.find(x=>x.id===st.learn);if(o)return`تعلم · ${pctTxt(gPct(o,'l:'+o.id))}`}
+ return'';
+}
+function planPct(p){return p.steps.length?p.steps.filter(stepDone).length/p.steps.length*100:0}
+function planRows(){
+ const c=col('econ');
+ return plans().slice().sort((a,b)=>(a.done-b.done)||b.at-a.at).map(p=>{const pc=planPct(p),nx=p.steps.find(s=>!stepDone(s)),dl=p.by?daysLeft(p.by):null;
+  return `<button class="row" style="width:100%;text-align:start;display:block;--c:${c}" data-act="x_open" data-id="${p.id}">
+  <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-weight:600">${esc(p.title)}</b><b style="color:${p.done||pc>=100&&p.steps.length?GREEN:c}">${p.done?'تحقق':Math.round(pc)+'%'}</b></div>
+  <div class="bar2" style="margin-top:8px"><span style="width:${p.done?100:pc}%"></span></div>
+  <small class="sub" style="display:block;margin-top:4px">${p.steps.length?`${p.steps.filter(stepDone).length} من ${p.steps.length} خطوات`:'لا خطوات بعد'}${nx?' · التالي: '+esc(nx.text):''}${dl!=null&&!p.done?` · ${dl>=0?'باقي '+dl+' يوم':'تأخر '+(-dl)+' يوم'}`:''}</small></button>`}).join('');
+}
+function planSheet(p){
+ const c=col('econ');
+ if(!p){return sheet(`<h3 style="color:${c}">خطة تجارية جديدة</h3><form data-form="x_new">
+  <label class="l">المشروع</label><input class="in" name="title" required placeholder="مثال: الاستيراد من الصين، إنشاء شركة" style="width:100%">
+  <label class="l">الهدف (أين تريد أن تصل؟)</label><input class="in" name="goal" placeholder="مثال: أول شحنة خلال 6 أشهر" style="width:100%">
+  <label class="l">أفكارك</label><textarea class="in" name="ideas" style="width:100%" placeholder="كل ما يخطر لك عن المشروع"></textarea>
+  <label class="l">الموعد المستهدف</label><input class="in" type="date" name="by" style="width:100%">
+  <button class="btn" style="width:100%;margin-top:16px;background:${c};color:#fff">إنشاء الخطة</button></form>`)}
+ const pc=planPct(p);
+ sheet(`<h3 style="color:${c}">${esc(p.title)}</h3>
+ <p class="sub">${p.steps.length?`${Math.round(pc)}% · ${p.steps.filter(stepDone).length} من ${p.steps.length} خطوات`:'ابدأ بكتابة خطوات توصلك للهدف'}</p>
+ <h2 style="margin-top:14px">الخطوات</h2>
+ ${p.steps.length?`<div class="list">${p.steps.map((st,i)=>{const dn=stepDone(st),lk=stepLink(st);
+  return `<div class="row ${dn?'done':''}" style="--c:${c}">
+  <button class="chk ${dn?'on':''}" data-act="x_step" data-id="${p.id}" data-i="${i}" aria-label="تم">${dn?ic('check',16):''}</button>
+  <div class="t"><span>${i+1}. ${esc(st.text)}</span>${lk||st.date?`<small>${esc([st.date&&!st.task?fmtShort(st.date):'',lk].filter(Boolean).join(' · '))}</small>`:''}</div>
+  ${!st.task&&!st.learn?`<button class="tag" style="min-height:34px" data-act="x_toTask" data-id="${p.id}" data-i="${i}">مهمة</button><button class="tag" style="min-height:34px" data-act="x_toLearn" data-id="${p.id}" data-i="${i}">تعلم</button>`:''}
+  ${i>0?`<button class="ib" data-act="x_up" data-id="${p.id}" data-i="${i}" aria-label="أعلى">${ic('up',18)}</button>`:''}
+  <button class="ib" data-act="x_delStep" data-id="${p.id}" data-i="${i}" aria-label="حذف الخطوة">${ic('x',18)}</button></div>`}).join('')}</div>`:''}
+ <form class="f" data-form="x_step" data-id="${p.id}"><input class="in" name="text" required placeholder="خطوة جديدة، مثال: تعلم اللغة الصينية" aria-label="خطوة"><input class="in" type="date" name="date" style="flex:0 1 150px" aria-label="موعد الخطوة"><button class="btn" style="background:${c};color:#fff">إضافة</button></form>
+ <p class="sub" style="margin-top:6px">«مهمة» تضع الخطوة في يومها بمهامك، و«تعلم» تجعلها موضوعًا في التعلم. عند إنجازها هناك تُحسب هنا تلقائيًا.</p>
+ <form data-form="x_edit" data-id="${p.id}">
+  <h2>تفاصيل الخطة</h2>
+  <label class="l">المشروع</label><input class="in" name="title" required value="${esc(p.title)}" style="width:100%">
+  <label class="l">الهدف</label><input class="in" name="goal" value="${esc(p.goal||'')}" style="width:100%">
+  <label class="l">أفكارك</label><textarea class="in" name="ideas" style="width:100%;min-height:110px">${esc(p.ideas||'')}</textarea>
+  <label class="l">الموعد المستهدف</label><input class="in" type="date" name="by" value="${esc(p.by||'')}" style="width:100%">
+  <label class="l"><input type="checkbox" name="done" ${p.done?'checked':''}> تحققت الخطة</label>
+  <div class="f" style="margin-top:14px"><button class="btn" style="flex:1">حفظ التفاصيل</button><button type="button" class="btn red" data-act="x_del" data-id="${p.id}">حذف الخطة</button></div></form>`);
+}
+function econPlanAct(a,d){
+ const p=planOf(d.id),i=+d.i,st=p?.steps[i];
+ switch(a){
+  case'x_new':return planSheet();
+  case'x_open':return planSheet(p);
+  case'x_step':{
+   if(st.task){const t=S.tasks.find(x=>x.id===st.task);if(t){toggleTaskDone(t);if(!t.done)delete t.actual}else st.done=!st.done}
+   else if(st.learn){const o=S.learn.find(x=>x.id===st.learn);if(o)o.done=!o.done;else st.done=!st.done}
+   else st.done=!st.done;
+   save();render();return planSheet(p)}
+  case'x_toTask':{const dt=st.date||today(),nt={id:uid(),title:st.text,date:dt,time:'',done:!!st.done,kind:'day',sec:'econ',note:'من خطة: '+p.title,created:Date.now()};
+   S.tasks.push(nt);st.task=nt.id;save();render();toast('أُضيفت لمهام '+(dt===today()?'اليوم':fmtShort(dt)));return planSheet(p)}
+  case'x_toLearn':{const o={id:uid(),title:st.text,area:'econ',start:today(),by:st.date||p.by||'',freq:'none',target:0,time:'',dur:0,progress:0,res:[],aim:'من خطة: '+p.title,done:!!st.done,gen:{},created:Date.now()};
+   S.learn.push(o);st.learn=o.id;save();render();toast('أُضيفت إلى التعلم، حدّد لها مدة وجلسات من هناك');return planSheet(p)}
+  case'x_up':if(i>0){[p.steps[i-1],p.steps[i]]=[p.steps[i],p.steps[i-1]];save();render()}return planSheet(p);
+  case'x_delStep':p.steps.splice(i,1);save();render();return planSheet(p);
+  case'x_del':return confirmSheet(`حذف خطة «${p.title}»؟ المهام والمواضيع المرتبطة بها تبقى.`,'حذف',()=>{S.econ.plans=plans().filter(x=>x!==p);save();render()});
+ }
+}
+function econPlanSubmit(k,f,v){
+ switch(k){
+  case'x_new':{const p={id:uid(),title:v('title'),goal:v('goal'),ideas:v('ideas'),by:v('by'),steps:[],done:false,at:Date.now()};plans().push(p);save();render();planSheet(p);return'keep'}
+  case'x_step':{const p=planOf(f.dataset.id);p.steps.push({id:uid(),text:v('text'),date:v('date'),done:false});save();render();planSheet(p);setTimeout(()=>document.querySelector('[data-form=x_step] [name=text]')?.focus(),30);return'keep'}
+  case'x_edit':{const p=planOf(f.dataset.id);Object.assign(p,{title:v('title'),goal:v('goal'),ideas:v('ideas'),by:v('by'),done:f.elements.done.checked});toast('حُفظت الخطة');return}
  }
 }
 
@@ -1456,6 +1539,7 @@ function addTo(id){
   <button style="--c:${s.color}" data-act="r_item"><span class="ic">${ic('deen')}</span>عبادة أتابعها</button>
   <button style="--c:${s.color}" data-act="p_goal" data-k="l" data-area="deen"><span class="ic">${ic('learn')}</span>علم شرعي أتعلمه</button></div>`);
  if(s.type==='econ')return sheet(`<h3 style="color:${s.color}">إضافة إلى المجال الاقتصادي</h3><div class="pick">
+  <button style="--c:${s.color}" data-act="x_new"><span class="ic">${ic('econ')}</span>خطة تجارية</button>
   <button style="--c:${s.color}" data-act="p_goal" data-k="l" data-area="econ"><span class="ic">${ic('learn')}</span>موضوع أتعلمه</button></div>
   <form data-form="r_note" style="margin-top:12px"><textarea class="in" name="text" required placeholder="أو اكتب درسًا تجاريًا تعلمته" style="width:100%"></textarea><button class="btn" style="width:100%;margin-top:8px;background:${s.color};color:#fff">حفظ الدرس</button></form>`);
  if(s.type==='ideas')return sheet(`<h3 style="color:${s.color}">فكرة سريعة</h3><form data-form="idea"><textarea class="in" name="text" required style="width:100%" placeholder="اكتب فكرتك…"></textarea><button class="btn" style="width:100%;margin-top:10px;background:${s.color}">حفظ</button></form>`);
@@ -1498,6 +1582,7 @@ document.addEventListener('click',async e=>{
  if(a&&a.startsWith('s_'))return sportAct(a,d);
  if(a&&a.startsWith('t_'))return timeAct(a,d,el);
  if(a&&a.startsWith('r_'))return deenAct(a,d,el);
+ if(a&&a.startsWith('x_'))return econPlanAct(a,d);
  if(a&&(a.startsWith('m_')||a==='mtab'||a==='mmon'))return moneyAct(a,d,el,e);
  if(a==='theme'){S.theme=d.k||(S.theme==='dark'?'light':'dark');save();render();return}
  if(a==='close'){if(e.target===el)closeSheet();return}
@@ -1573,6 +1658,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('submit',e=>{
  e.preventDefault();
  const f=e.target,v=n=>(f.elements[n]?.value??'').trim(),k=f.dataset.form,now=Date.now();
+ if(k.startsWith('x_')){const r=econPlanSubmit(k,f,v);if(r===false||r==='keep')return;save();closeSheet();render();return}
  if(k.startsWith('r_')){if(deenSubmit(k,f,v)===false)return;save();closeSheet();render();return}
  if(k==='t_done'){if(timeSubmit(k,f,v)===false)return;save();closeSheet();render();return}
  if(k.startsWith('s_')){if(sportSubmit(k,f,v)===false)return;save();closeSheet();render();return}
