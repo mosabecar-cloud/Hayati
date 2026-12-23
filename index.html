@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>حياتي</title>
-<meta name="claude:search" content="تطبيق بسيط لتنظيم الحياة اليومية يعمل بدون إنترنت ويحفظ البيانات على الجهاز. فيه أقسام ملونة للمهام اليومية والأسبوعية، وتطوير الذات والعادات، والصحة والوزن، والتعلم، والأفكار السريعة، والمالية بالميزانية والصناديق والديون، ونسب إنجاز وتقارير أسبوعية وشهرية، ومنع الصرف بلا رصيد، والرياضة بالأندية والاشتراكات، والأكل والدايت، مع إمكانية إضافة أقسام جديدة. فيه وضع داكن وأبيض. واجهة بيضاء نظيفة على طريقة نوشن، مع شريط سفلي وزر إضافة.">
+<meta name="claude:search" content="تطبيق بسيط لتنظيم الحياة اليومية يعمل بدون إنترنت ويحفظ البيانات على الجهاز. فيه أقسام ملونة للمهام اليومية والأسبوعية، وتطوير الذات والعادات، والصحة والوزن، والتعلم، والأفكار السريعة، والمالية بالميزانية والصناديق والديون، ونسب إنجاز وتقارير أسبوعية وشهرية، ومنع الصرف بلا رصيد، والرياضة بالأندية والاشتراكات، والأكل والدايت، والجانب الديني بالصلوات والأذكار والورد، والمجال الاقتصادي، والتعلم كمرجع، مع إمكانية إضافة أقسام جديدة. فيه وضع داكن وأبيض. واجهة بيضاء نظيفة على طريقة نوشن، مع شريط سفلي وزر إضافة.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -168,6 +168,8 @@ trash:'<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/>',
 money:'<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M16 12.5h.01"/><path d="M2 10h20"/><path d="M6 6V4h12v2"/>',
 people:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 4a4 4 0 0 1 0 8"/><path d="M22 21a7 7 0 0 0-4-6.3"/>',
 sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+deen:'<path d="M12 3a7.5 7.5 0 1 0 8.5 11A6 6 0 0 1 12 3z"/><path d="M19 3l.7 1.6L21.3 5l-1.6.7L19 7.3l-.7-1.6L16.7 5l1.6-.4z"/>',
+econ:'<path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/>',
 sport:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',
 moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
 edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
@@ -180,23 +182,26 @@ let storageOk=true;
 const BUILTIN=[
  {id:'tasks',name:'المهام',type:'tasks',color:'#2563eb'},
  {id:'self',name:'تطوير الذات',type:'self',color:'#7c3aed'},
+ {id:'deen',name:'الجانب الديني',type:'deen',color:'#4f46e5'},
  {id:'health',name:'الصحة',type:'health',color:'#16a34a'},
  {id:'learn',name:'التعلم',type:'learn',color:'#ea580c'},
+ {id:'econ',name:'المجال الاقتصادي',type:'econ',color:'#b45309'},
  {id:'ideas',name:'الأفكار',type:'ideas',color:'#ca8a04'},
  {id:'money',name:'المالية',type:'money',color:'#0d9488'},
  {id:'sport',name:'الرياضة',type:'sport',color:'#0891b2'},
 ];
 const COLORS=['#2563eb','#7c3aed','#16a34a','#ea580c','#ca8a04','#db2777','#0891b2','#dc2626','#4b5563','#0d9488'];
-const fresh=()=>({v:1,name:'',sections:BUILTIN.map(s=>({...s,builtin:true})),tasks:[],habits:[],goals:[],health:{goals:[],weights:[],daily:{},metrics:defMetrics(),meals:[]},sport:{sports:[],clubs:[],sessions:[]},learn:[],ideas:[],items:[],money:freshMoney(),theme:'light',wsDay:1,startDate:today()});
+const fresh=()=>({v:1,name:'',sections:BUILTIN.map(s=>({...s,builtin:true})),tasks:[],habits:[],goals:[],health:{goals:[],weights:[],daily:{},metrics:defMetrics(),meals:[]},sport:{sports:[],clubs:[],sessions:[]},deen:defDeen(),econ:{notes:[]},learn:[],ideas:[],items:[],money:freshMoney(),theme:'light',wsDay:1,startDate:today()});
 function migrate(d){
  const f=fresh();
  for(const k in f)if(d[k]===undefined)d[k]=f[k];
  for(const k in f.health)if(d.health[k]===undefined)d.health[k]=f.health[k];
  for(const k in f.money)if(d.money[k]===undefined)d.money[k]=f.money[k];
  for(const k in f.sport)if(d.sport[k]===undefined)d.sport[k]=f.sport[k];
+ for(const k of['deen','econ'])for(const x in f[k])if(d[k][x]===undefined)d[k][x]=f[k][x];
  if(d.wsDay===undefined){d.wsDay=1;d.tasks.forEach(t=>{if(t.kind==='week'&&t.week)t.week=weekStartW(addD(t.week,3),1)})}
  if(!d.startDate){const ds=d.tasks.map(t=>t.date||t.week).filter(Boolean).sort();d.startDate=ds[0]&&ds[0]<today()?ds[0]:today()}
- for(const b of BUILTIN)if(!d.sections.some(s=>s.id===b.id))d.sections.push({...b,builtin:true});
+ BUILTIN.forEach((b,bi)=>{if(d.sections.some(s=>s.id===b.id))return;let at=d.sections.length;for(let q=bi-1;q>=0;q--){const k=d.sections.findIndex(s=>s.id===BUILTIN[q].id);if(k>=0){at=k+1;break}}d.sections.splice(at,0,{...b,builtin:true})});
  return d;
 }
 function load(){
@@ -237,10 +242,12 @@ function summary(s){
   case'tasks':{const l=dayTasks(t);return l.length?`${l.filter(x=>x.done).length} من ${l.length} مهام اليوم`:'لا مهام اليوم بعد'}
   case'self':{const n=S.habits.length,d=S.habits.filter(h=>h.log?.[t]).length;return n?`${d} من ${n} عادات اليوم`:'ابدأ أول عادة'}
   case'health':{const w=lastW(),g=wGoal();if(!w)return'سجّل وزنك';return g?`${w.kg} كجم · باقي ${Math.abs(+(w.kg-g.target).toFixed(1))}`:`${w.kg} كجم`}
-  case'learn':{const a=S.learn.filter(x=>!x.done);return a.length?`${a.length} قيد التعلم`:'ماذا تريد أن تتعلم؟'}
+  case'learn':{const a=S.learn.filter(x=>!x.done),dn=S.learn.length-a.length;return S.learn.length?`${a.length} قيد التعلم${dn?` · تعلّمت ${dn}`:''}`:'مرجع كل ما تتعلمه'}
   case'ideas':{const n=S.ideas.filter(i=>i.date===t).length;return n?`${n} أفكار اليوم`:`${S.ideas.length} فكرة محفوظة`}
   case'money':return moneySummary();
   case'sport':return sportSummary();
+  case'deen':return deenSummary();
+  case'econ':return econSummary();
   default:{const l=S.items.filter(i=>i.sec===s.id);return l.length?`${l.filter(i=>!i.done).length} عنصر مفتوح`:'فارغ'}
  }
 }
@@ -295,6 +302,8 @@ function vSection(s){
   case'learn':return vLearn(s);
   case'money':return vMoney(s);
   case'sport':return vSport(s);
+  case'deen':return vDeen(s);
+  case'econ':return vEcon(s);
   case'ideas':return vIdeas(s);
   default:return vCustom(s);
  }
@@ -732,8 +741,8 @@ function moneySubmit(k,f,v){
 /* ========== الأهداف والنسب والترحيل والتقارير ========== */
 const FREQ={daily:'كل يوم',x5:'5 أيام في الأسبوع',x3:'3 أيام في الأسبوع',weekly:'مرة في الأسبوع',none:'بدون جدول'};
 const FPW={daily:7,x5:5,x3:3,weekly:1,none:0};
-const allGoals=()=>[...S.goals.map(o=>({o,ref:'g:'+o.id,sec:'self'})),...S.learn.map(o=>({o,ref:'l:'+o.id,sec:'learn'}))];
-function goalByRef(ref){if(!ref)return null;const[k,id]=ref.split(':');const o=(k==='l'?S.learn:S.goals).find(x=>x.id===id);return o?{o,ref,sec:k==='l'?'learn':'self'}:null}
+const allGoals=()=>[...S.goals.map(o=>({o,ref:'g:'+o.id,sec:'self'})),...S.learn.map(o=>({o,ref:'l:'+o.id,sec:learnSec(o)}))];
+function goalByRef(ref){if(!ref)return null;const[k,id]=ref.split(':');const o=(k==='l'?S.learn:S.goals).find(x=>x.id===id);return o?{o,ref,sec:k==='l'?learnSec(o):'self'}:null}
 function calcTarget(start,by,freq){if(!start||!by||!FPW[freq])return 0;const days=Math.round((pd(by)-pd(start))/864e5)+1;return days>0?Math.max(1,Math.round(days/7*FPW[freq])):0}
 const sessions=(ref,from='0000',to='9999')=>S.tasks.filter(t=>t.goal===ref&&t.done&&t.kind!=='week'&&t.date>=from&&t.date<=to).length;
 function gPct(o,ref){if(o.done)return 100;if(o.target>0)return Math.min(100,Math.round(sessions(ref)/o.target*1000)/10);return ref[0]==='l'?(o.progress||0):0}
@@ -860,7 +869,7 @@ function carrySheet(t){
 function linkedGoals(){
  const out=[];
  for(const g of S.health.goals)out.push({from:'health',id:g.id,title:g.title,sub:g.diet?('النظام: '+g.diet):(g.by?'حتى '+fmtShort(g.by):''),pct:healthPct(g),done:g.done});
- for(const l of S.learn){const r='l:'+l.id;out.push({from:'learn',id:l.id,title:l.title,sub:[l.target>0?`${sessions(r)} من ${l.target} جلسة`:'',l.by?'حتى '+fmtShort(l.by):''].filter(Boolean).join(' · '),pct:gPct(l,r),done:l.done})}
+ for(const l of S.learn){const r='l:'+l.id;out.push({from:learnSec(l)==='self'?'learn':learnSec(l),id:l.id,title:l.title,sub:[l.target>0?`${sessions(r)} من ${l.target} جلسة`:'',l.by?'حتى '+fmtShort(l.by):''].filter(Boolean).join(' · '),pct:gPct(l,r),done:l.done})}
  return out;
 }
 function goalRow(o,ref,c){
@@ -886,8 +895,9 @@ function vSelf(s){
   <div class="t"><span>${esc(g.title)}</span><small>${esc(sec(g.from)?.name||'')}${g.sub?' · '+esc(g.sub):''}</small><div class="bar2" style="margin-top:6px"><span style="width:${g.pct}%"></span></div></div>
   <small class="sub">${g.done?'اكتمل':pctTxt(g.pct)}</small></button>`).join('');
  return `<div style="--c:${c}">${head(s.name,c,'عاداتك وأهدافك ونسب إنجازها')}
- <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><small>عادات اليوم</small><b style="color:${c}">${Math.round(hp)}%</b><small>${hd} من ${S.habits.length}</small></div>
- <div class="stat"><small>متوسط تقدّم الأهداف</small><b style="color:${c}">${Math.round(gp)}%</b><small>${gs.length} هدف قائم</small></div></div>
+ <div class="stats"><div class="stat"><small>عادات اليوم</small><b style="color:${c}">${Math.round(hp)}%</b><small>${hd} من ${S.habits.length}</small></div>
+ <div class="stat"><small>متوسط تقدّم الأهداف</small><b style="color:${c}">${Math.round(gp)}%</b><small>${gs.length} هدف قائم</small></div>
+ ${dItems().length?`<button class="stat" style="text-align:start" data-go="sec-deen"><small>عبادات اليوم</small><b style="color:${col('deen')}">${Math.round(deenPct(today())??0)}%</b><small>من الجانب الديني</small></button>`:''}</div>
  <h2>أهدافي</h2>
  ${own?`<div class="list">${own}</div>`:`<div class="empty">مثال: تعلم الإنجليزية خلال 6 أشهر، كل يوم الساعة 8. كل مرة تنجز مهمتها اليومية تزيد النسبة.</div>`}
  <button class="btn c" style="margin-top:10px" data-act="p_goal" data-k="g">هدف جديد</button>
@@ -899,22 +909,14 @@ function vSelf(s){
  ${lk?`<div class="list">${lk}</div>`:`<div class="empty">أهداف الصحة والتعلم تظهر هنا تلقائيًا.</div>`}</div>`;
 }
 /* ---- التعلم ---- */
-function vLearn(s){
- const c=s.color;
- const list=S.learn.slice().sort((a,b)=>(a.done-b.done)).map(x=>goalRow(x,'l:'+x.id,c)).join('');
- return `<div style="--c:${c}">${head(s.name,c,'ماذا تتعلم، ومتى تصل، وبأي وسيلة')}
- <h2>ما أتعلمه</h2>
- ${list?`<div class="list">${list}</div>`:`<div class="empty">أضف مهارة أو موضوعًا تريد تعلّمه.</div>`}
- <button class="btn c" style="margin-top:12px" data-act="addLearn">شيء جديد أتعلمه</button>
- <p class="sub" style="margin-top:8px">حدّد وقتًا يوميًا وستظهر جلسة التعلم في مهامك، وكل جلسة تنجزها ترفع النسبة هنا وفي تطوير الذات.</p></div>`;
-}
 function learnSheet(x){return goalSheet('l',x)}
-function goalSheet(k,o){
- const L=k==='l',c=col(L?'learn':'self'),t=today(),ref=o?k+':'+o.id:'';
+function goalSheet(k,o,area){
+ const L=k==='l',ar=o?.area||area||'learn',c=col(L?learnSec({area:ar}):'self'),t=today(),ref=o?k+':'+o.id:'';
  sheet(`<h3 style="color:${c}">${o?esc(o.title):L?'شيء جديد أتعلمه':'هدف جديد'}</h3>
  ${o?`<p class="sub">${o.done?'اكتمل بالكامل':`التقدّم ${pctTxt(gPct(o,ref))}`}${o.target>0?` · ${sessions(ref)} من ${o.target} جلسة`:''}</p>`:''}
  <form data-form="p_goal" data-k="${k}" data-id="${esc(o?.id||'')}">
-  <label class="l">${L?'ماذا تريد أن تتعلم؟':'الهدف'}</label><input class="in" name="title" required value="${esc(o?.title||'')}" placeholder="${L?'مثال: الإنجليزية':'مثال: تعلم الإنجليزية'}" style="width:100%">
+  <label class="l">${L?'ماذا تريد أن تتعلم؟':'الهدف'}</label><input class="in" name="title" required value="${esc(o?.title||'')}" placeholder="${L?(ar==='deen'?'مثال: الفقه، التجويد':ar==='econ'?'مثال: التفاوض، التسويق':'مثال: الإنجليزية'):'مثال: تعلم الإنجليزية'}" style="width:100%">
+  ${L?`<label class="l">المجال</label>${sel('area',Object.entries(LAREAS),ar,'style="width:100%"')}`:''}
   <div class="f"><div style="flex:1 1 140px"><label class="l" style="margin-top:0">من</label><input class="in" type="date" name="start" value="${esc(o?.start||t)}" style="width:100%" data-calc="1"></div>
   <div style="flex:1 1 140px"><label class="l" style="margin-top:0">حتى</label><input class="in" type="date" name="by" value="${esc(o?.by||'')}" style="width:100%" data-calc="1"></div></div>
   <div class="f">${[1,3,6,12].map(m=>`<button type="button" class="tag" data-act="p_months" data-n="${m}">${m===1?'شهر':m===12?'سنة':m+' أشهر'}</button>`).join('')}</div>
@@ -949,12 +951,13 @@ function report(f,t){
  R.w0=ws[0];R.w1=ws.at(-1);
  let wa=0,sl=0,mv=0,nd=0,hs=0,hn=0;for(let d=ef;d<=et;d=addD(d,1)){const x=S.health.daily[d],sm=sportMinutes(d);if(x){nd++;wa+=x.water||0;sl+=x.sleep||0}mv+=(x?.move||0)+sm;if(x||sm||dayMeals(d).length){const h=healthScore(d);if(h!=null){hs+=h;hn++}}}R.daily={nd,wa,sl,mv};R.hScore=hn?hs/hn:null;
  R.sess=S.sport.sessions.filter(x=>x.date>=ef&&x.date<=t).length;
+ {let a=0,n=0,q=0;const qi=dItems().filter(x=>x.group==='quran'&&x.kind==='count');for(let d=ef;d<=et;d=addD(d,1)){if(deenHasData(d)||d>=(S.startDate||'0000')){const p=deenPct(d);if(p!=null){a+=p;n++}}qi.forEach(x=>q+=+dVal(x,d)||0)}R.deen=n?a/n:null;R.quran=q;R.quranUnit=qi[0]?.unit||'';R.fard=dItems().filter(x=>x.group==='fard');R.fardDone=0;R.fardPos=0;for(let d=ef;d<=et;d=addD(d,1)){R.fard.forEach(x=>{R.fardPos++;if(dVal(x,d))R.fardDone++})}}
  {const A={};let sl=0,nd=0;for(let d=ef;d<=et;d=addD(d,1)){nd++;const T=dayTime(d);sl+=T.sl;T.areas.forEach(a=>{A[a.k]=(A[a.k]||0)+a.act})}R.time=Object.entries(A).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);R.sleepT=sl;R.nDays=nd}
  R.ideas=S.ideas.filter(i=>i.date>=ef&&i.date<=t).length;
  R.inc=sumTx('in',ef,t);R.out=sumTx('out',ef,t);
  const bc={};M().tx.filter(x=>x.type==='out'&&x.date>=ef&&x.date<=t).forEach(x=>bc[x.cat||'']=(bc[x.cat||'']||0)+x.amount);
  R.topCats=Object.entries(bc).sort((a,b)=>b[1]-a[1]).slice(0,3);
- const parts=[];if(R.tTot)parts.push(R.tDone/R.tTot);if(R.wTot)parts.push(R.wDone/R.wTot);if(R.hPos)parts.push(R.hDone/R.hPos);
+ const parts=[];if(R.deen!=null&&dItems().length)parts.push(R.deen/100);if(R.tTot)parts.push(R.tDone/R.tTot);if(R.wTot)parts.push(R.wDone/R.wTot);if(R.hPos)parts.push(R.hDone/R.hPos);
  R.score=parts.length?parts.reduce((a,b)=>a+b,0)/parts.length*100:null;
  return R;
 }
@@ -979,6 +982,7 @@ function vReport(){
  ${R.goals.length?`<h2>الأهداف والتعلم</h2><div class="list">${R.goals.map(g=>`<div class="row" style="--c:${col(g.sec)}"><span class="dot" style="background:${col(g.sec)}"></span><div class="t"><span>${esc(g.o.title)}</span><small>${g.n?`${g.n} ${g.n===1?'جلسة':'جلسات'} في هذه الفترة`:'لا جلسات في هذه الفترة'}${g.o.target>0?` · المجموع ${sessions(g.ref)} من ${g.o.target}`:''}</small><div class="bar2" style="margin-top:6px"><span style="width:${g.p}%"></span></div></div><b style="color:${g.o.done?GREEN:col(g.sec)}">${g.o.done?'اكتمل':pctTxt(g.p)}</b></div>`).join('')}</div>`:''}
  ${R.habits.length?`<h2>العادات</h2><div class="list">${R.habits.map(x=>`<div class="row"><div class="t"><span>${esc(x.h.title)}</span><div class="bar2" style="margin-top:6px;--c:${col('self')}"><span style="width:${x.pos?x.n/x.pos*100:0}%"></span></div></div><small class="sub">${x.n} من ${x.pos}</small></div>`).join('')}</div>`:''}
  ${R.time.length||R.sleepT?`<h2>أين ذهب وقتك</h2><div class="list">${R.sleepT?`<div class="row"><span class="dot" style="background:#64748b"></span><div class="t"><span>النوم</span><small>متوسط ${esc(fmtDur(R.sleepT/Math.max(1,R.nDays)))} في اليوم</small></div><b>${esc(fmtDur(R.sleepT))}</b></div>`:''}${R.time.map(([k,m])=>`<div class="row"><span class="dot" style="background:${col(k)}"></span><div class="t"><span>${esc(sec(k)?.name||'')}</span><small>متوسط ${esc(fmtDur(m/Math.max(1,R.nDays)))} في اليوم</small></div><b>${esc(fmtDur(m))}</b></div>`).join('')}</div>`:''}
+ ${dItems().length?`<h2>الجانب الديني</h2><div class="stats">${stat('العبادات',R.deen==null?'—':Math.round(R.deen)+'%','متوسط اليوم')}${stat('الفرائض',R.fardPos?Math.round(R.fardDone/R.fardPos*100)+'%':'—',`${R.fardDone} من ${R.fardPos}`)}${stat('القرآن',R.quran||'—',esc(R.quranUnit))}</div>`:''}
  <h2>الصحة</h2><div class="stats">${stat('الوزن',R.w1?esc(R.w1.kg):'—',R.w0&&R.w1&&R.w0!==R.w1?`${R.w1.kg-R.w0.kg>0?'+':''}${Math.round((R.w1.kg-R.w0.kg)*10)/10} كجم`:'')}${stat('متوسط النوم',R.daily.nd?Math.round(R.daily.sl/R.daily.nd*10)/10:'—','ساعات')}${stat('الرياضة',R.daily.mv||'—','دقيقة')}${stat('حصص الرياضة',R.sess||'—','')}${stat('يومك الصحي',R.hScore==null?'—':Math.round(R.hScore)+'%','متوسط')}</div>
  <h2>المالية</h2><div class="stats">${stat('الدخل',esc(fm(R.inc)))}${stat('المصاريف',esc(fm(R.out)))}${stat('الباقي',esc(fm(R.inc-R.out)))}</div>
  ${R.topCats.length?`<p class="sub" style="margin-top:8px">أكثر ما صرفت عليه: ${R.topCats.map(([k,v])=>esc((cat(k)?.name||'خارج الميزانية')+' '+fm(v))).join('، ')}</p>`:''}
@@ -1007,7 +1011,7 @@ function planAct(a,d,el){
   case'p_to':{const t=getTask(id);carry(t,d.d);save();closeSheet();render();return toast('رُحّلت إلى '+(d.d===today()?'اليوم':fmtShort(d.d)))}
   case'p_toW':{const t=getTask(id);carry(t,d.d,'week');save();closeSheet();render();return toast('رُحّلت إلى أسبوع '+fmtShort(d.d))}
   case'p_carryAll':{const l=overdue();l.forEach(t=>carry(t,today()));save();render();return toast(`رُحّلت ${l.length} لليوم`)}
-  case'p_goal':return goalSheet(d.k,id?(d.k==='l'?S.learn:S.goals).find(x=>x.id===id):null);
+  case'p_goal':return goalSheet(d.k,id?(d.k==='l'?S.learn:S.goals).find(x=>x.id===id):null,d.area);
   case'p_months':{const f=el.closest('form'),s=f.elements.start.value||today(),x=pd(s);x.setMonth(x.getMonth()+ +d.n);x.setDate(x.getDate()-1);f.elements.by.value=ymd(x);recalc(f);return}
   case'p_today':{const g=goalByRef(d.ref);S.tasks.push({id:uid(),title:g.o.title,date:today(),time:g.o.time||'',dur:g.o.dur||0,done:false,kind:'day',sec:g.sec,goal:g.ref,created:Date.now()});save();closeSheet();render();return toast('أُضيفت لمهام اليوم')}
   case'p_delGoal':{const g=goalByRef(d.ref);return confirmSheet(`حذف «${g.o.title}»؟ مهامه تبقى بدون هدف.`,'حذف',()=>{if(g.sec==='learn')S.learn=S.learn.filter(x=>x!==g.o);else S.goals=S.goals.filter(x=>x!==g.o);S.tasks.forEach(t=>{if(t.goal===g.ref)delete t.goal});save();render()})}
@@ -1023,7 +1027,7 @@ function planSubmit(k,f,v){
   case'p_goal':{const L=f.dataset.k==='l',arr=L?S.learn:S.goals,id=f.dataset.id;
    const o={title:v('title'),start:v('start')||today(),by:v('by'),freq:v('freq'),target:Math.max(0,Math.round(num(v('target'))||0)),time:v('time'),dur:Math.max(0,Math.round(num(v('dur'))||0)),done:f.elements.done.checked};
    if(o.by&&o.by<o.start){toast('تاريخ «حتى» قبل تاريخ «من»، راجع السنة');return false}
-   if(L){o.aim=v('aim');o.progress=+v('progress')||0;o.res=v('res').split('\n').map(s=>s.trim()).filter(Boolean)}
+   if(L){o.area=v('area')||'learn';o.aim=v('aim');o.progress=+v('progress')||0;o.res=v('res').split('\n').map(s=>s.trim()).filter(Boolean)}
    let x;if(id){x=arr.find(y=>y.id===id);if(x.time!==o.time||x.freq!==o.freq||x.start!==o.start){const t0=today();x.gen=Object.fromEntries(Object.entries(x.gen||{}).filter(([d])=>d<t0));
      S.tasks=S.tasks.filter(t=>!(t.goal===(L?'l:':'g:')+x.id&&!t.done&&t.date>=t0&&!t.moves))}
     if(!o.done)x.autoDone=false;Object.assign(x,o)}
@@ -1281,6 +1285,104 @@ function timeSubmit(k,f,v){
  if(k==='t_done'){const m=num(v('dur'));if(m==null||m<0){toast('اختر الوقت أو اكتبه بالدقائق');return false}finishTask(getTask(f.dataset.id),m);return}
 }
 
+/* ========== الجانب الديني ========== */
+const DGROUPS={fard:'الصلوات المفروضة',nafl:'النوافل',dhikr:'الأذكار',quran:'القرآن والورد',other:'عبادات أخرى'};
+function defDeen(){let i=0;const it=(group,name,kind='check',target=1,unit='')=>({id:'d'+(++i)+Date.now().toString(36),group,name,kind,target,unit});
+ return{items:[...['الفجر','الظهر','العصر','المغرب','العشاء'].map(n=>it('fard',n)),it('nafl','السنن الرواتب'),it('nafl','الوتر'),it('nafl','الضحى'),it('dhikr','أذكار الصباح'),it('dhikr','أذكار المساء'),it('quran','الورد اليومي','count',5,'صفحة')],log:{}}}
+const dItems=()=>S.deen.items;
+const dVal=(it,d)=>S.deen.log[d]?.[it.id];
+const dPart=(it,d)=>{const v=dVal(it,d);return it.kind==='count'?Math.min(1,(+v||0)/(+it.target||1)):(v?1:0)};
+function deenPct(d){const l=dItems();return l.length?l.reduce((a,it)=>a+dPart(it,d),0)/l.length*100:null}
+function deenHasData(d){return!!S.deen.log[d]&&Object.keys(S.deen.log[d]).length>0}
+const LAREAS={deen:'العلوم الشرعية',self:'تطوير الذات',econ:'المجال الاقتصادي',learn:'عام'};
+const learnSec=o=>['deen','econ','self'].includes(o.area)?o.area:'learn';
+function deenSummary(){const t=today(),p=deenPct(t),f=dItems().filter(x=>x.group==='fard'),fd=f.filter(x=>dVal(x,t)).length;
+ return p==null?'أضف عباداتك':`${Math.round(p)}% عبادات اليوم${f.length?` · الفرائض ${fd} من ${f.length}`:''}`}
+function vDeen(s){
+ const c=s.color,d=ui.deenDay||today(),t=today(),p=deenPct(d)??0;
+ const fard=dItems().filter(x=>x.group==='fard');
+ let streak=0;if(fard.length){let x=fard.every(it=>dVal(it,t))?t:addD(t,-1);while(fard.every(it=>dVal(it,x))){streak++;x=addD(x,-1)}}
+ const row=it=>{const v=dVal(it,d);
+  return `<div class="row" style="--c:${c}">${it.kind==='count'?`<div class="t"><span>${esc(it.name)}</span><small>${esc(+v||0)} من ${esc(it.target)} ${esc(it.unit||'')}</small><div class="bar2" style="margin-top:6px"><span style="width:${dPart(it,d)*100}%"></span></div></div>
+   <div class="counter"><button data-act="r_cnt" data-id="${it.id}" data-n="-1" aria-label="أقل">−</button><b>${esc(+v||0)}</b><button data-act="r_cnt" data-id="${it.id}" data-n="1" aria-label="أكثر">+</button></div>`
+  :`<button class="chk ${v?'on':''}" data-act="r_chk" data-id="${it.id}" aria-label="تم">${v?ic('check',16):''}</button><div class="t"><span>${esc(it.name)}</span></div>`}
+  <button class="ib" data-act="r_item" data-id="${it.id}" aria-label="تعديل">${ic('edit',18)}</button></div>`};
+ const groups=Object.keys(DGROUPS).map(g=>{const l=dItems().filter(x=>x.group===g);if(!l.length)return'';const dn=l.reduce((a,x)=>a+dPart(x,d),0);
+  return `<h2 style="display:flex;justify-content:space-between"><span>${DGROUPS[g]}</span><span class="sub">${Math.round(dn/l.length*100)}%</span></h2><div class="list">${l.map(row).join('')}</div>`}).join('');
+ const lr=S.learn.filter(x=>x.area==='deen').sort((a,b)=>a.done-b.done).map(o=>goalRow(o,'l:'+o.id,c)).join('');
+ return `<div style="--c:${c}">${head(s.name,c,'عباداتك ووردك وما تتعلمه من أمور دينك')}
+ <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px"><button class="ib" data-act="r_day" data-n="-1" aria-label="اليوم السابق">${ic('back')}</button><b>${d===t?'اليوم':esc(fmtDate(d))}</b><button class="ib" data-act="r_day" data-n="1" aria-label="اليوم التالي" ${d>=t?'disabled style="opacity:.3"':''}>${ic('prev')}</button></div>
+ ${pctBox(p,'عبادات اليوم',`${fard.length?`الفرائض ${fard.filter(x=>dVal(x,d)).length} من ${fard.length}`:''}${streak?` · محافظ على الفرائض ${streak} يوم متتالي`:''}`)}
+ ${groups||`<div class="empty" style="margin-top:12px">أضف الصلوات والأذكار والورد التي تريد متابعتها.</div>`}
+ <button class="btn ghost" style="margin-top:12px" data-act="r_item">إضافة عبادة</button>
+ <h2>العلوم الشرعية</h2>
+ ${lr?`<div class="list">${lr}</div>`:`<div class="empty">مثال: الفقه، التجويد، السيرة. حدّد مدة وجلسات وستظهر في مهامك وتتابع نسبتها.</div>`}
+ <button class="btn c" style="margin-top:10px" data-act="p_goal" data-k="l" data-area="deen">موضوع شرعي أتعلمه</button>
+ <p class="sub" style="margin-top:8px">نسبة عباداتك تظهر في تطوير الذات وفي الملخص الأسبوعي والشهري، وما تتعلمه هنا يُجمع في التعلم.</p></div>`;
+}
+function deenItemSheet(it){
+ sheet(`<h3 style="color:${col('deen')}">${it?'تعديل العبادة':'عبادة جديدة'}</h3><form data-form="r_item" data-id="${esc(it?.id||'')}">
+  <label class="l">الاسم</label><input class="in" name="name" required value="${esc(it?.name||'')}" placeholder="مثال: قيام الليل، الاستغفار، سورة الكهف" style="width:100%">
+  <label class="l">القسم</label>${sel('group',Object.entries(DGROUPS),it?.group||'nafl','style="width:100%"')}
+  <label class="l">طريقة المتابعة</label>${sel('kind',[['check','علامة تم'],['count','عدد بهدف يومي']],it?.kind||'check','style="width:100%"')}
+  <div class="f"><div style="flex:1"><label class="l" style="margin-top:0">الهدف اليومي (للعدد)</label><input class="in" name="target" inputmode="numeric" value="${esc(it?.target||'')}" placeholder="مثال: 5" style="width:100%"></div>
+  <div style="flex:1"><label class="l" style="margin-top:0">الوحدة</label><input class="in" name="unit" value="${esc(it?.unit||'')}" placeholder="صفحة، مرة، جزء" style="width:100%"></div></div>
+  <div class="f" style="margin-top:16px"><button class="btn" style="flex:1;background:${col('deen')};color:#fff">حفظ</button>${it?`<button type="button" class="btn red" data-act="r_delItem" data-id="${it.id}">حذف</button>`:''}</div></form>`);
+}
+/* ========== المجال الاقتصادي ========== */
+function econSummary(){const l=S.learn.filter(x=>x.area==='econ'&&!x.done).length;return l?`${l} موضوع قيد التعلم`:S.econ.notes.length?`${S.econ.notes.length} درس محفوظ`:'ما تتعلمه لمصالحك التجارية'}
+function vEcon(s){
+ const c=s.color,lr=S.learn.filter(x=>x.area==='econ').sort((a,b)=>a.done-b.done).map(o=>goalRow(o,'l:'+o.id,c)).join('');
+ const notes=S.econ.notes.slice().sort((a,b)=>b.at-a.at);
+ return `<div style="--c:${c}">${head(s.name,c,'ما تتعلمه ليفيد مصالحك التجارية')}
+ <h2>مواضيع أتعلمها</h2>
+ ${lr?`<div class="list">${lr}</div>`:`<div class="empty">مثال: التفاوض، التسويق، إدارة المخزون، الاستيراد.</div>`}
+ <button class="btn c" style="margin-top:10px" data-act="p_goal" data-k="l" data-area="econ">موضوع جديد</button>
+ <h2>دروس وملاحظات</h2>
+ <form data-form="r_note"><textarea class="in" name="text" required placeholder="درس تعلمته من السوق أو من تاجر…" style="width:100%"></textarea><button class="btn c" style="margin-top:8px;width:100%">حفظ الدرس</button></form>
+ ${notes.length?`<div class="list" style="margin-top:12px">${notes.map(n=>`<div class="row"><div class="t" style="white-space:pre-wrap">${esc(n.text)}<small>${esc(fmtShort(n.date))}</small></div><button class="ib" data-act="r_noteEdit" data-id="${n.id}" aria-label="تعديل">${ic('edit',18)}</button></div>`).join('')}</div>`:''}</div>`;
+}
+/* ========== التعلم كمرجع ========== */
+function vLearn(s){
+ const c=s.color,f=ui.lf||'all',l=S.learn.filter(x=>f==='all'||(x.area||'learn')===f);
+ const cnt=k=>S.learn.filter(x=>(x.area||'learn')===k).length;
+ const chips=[['all','الكل',S.learn.length],...Object.entries(LAREAS).map(([k,n])=>[k,n,cnt(k)])].filter(x=>x[0]==='all'||x[2]);
+ const tag=o=>`<span class="tag" style="font-size:12px;padding:0 8px;color:${col(learnSec(o))}">${esc(LAREAS[o.area||'learn'])}</span>`;
+ const rows=arr=>arr.map(o=>goalRow(o,'l:'+o.id,col(learnSec(o))).replace('<b style="flex:1;font-weight:600">',`${tag(o)}<b style="flex:1;font-weight:600">`)).join('');
+ const doing=l.filter(x=>!x.done),done=l.filter(x=>x.done);
+ const wk=S.learn.reduce((a,o)=>a+sessions('l:'+o.id,weekStart(today()),today()),0);
+ return `<div style="--c:${c}">${head(s.name,c,'مرجع كل ما تتعلمه من كل المجالات')}
+ <div class="stats"><div class="stat"><small>قيد التعلم</small><b>${S.learn.filter(x=>!x.done).length}</b></div><div class="stat"><small>تعلّمته</small><b style="color:${GREEN}">${S.learn.filter(x=>x.done).length}</b></div><div class="stat"><small>جلسات الأسبوع</small><b>${wk}</b></div></div>
+ ${chips.length>1?`<div class="chips" style="margin-top:12px;gap:6px">${chips.map(([k,n,x])=>`<button class="tag" style="min-height:34px;${f===k?'background:var(--ink);color:var(--bg)':''}" data-act="r_lf" data-k="${k}">${esc(n)} ${x}</button>`).join('')}</div>`:''}
+ <h2>قيد التعلم</h2>
+ ${doing.length?`<div class="list">${rows(doing)}</div>`:`<div class="empty">أضف ما تريد تعلّمه من أي مجال: ديني، تطوير ذات، اقتصادي.</div>`}
+ <button class="btn c" style="margin-top:12px" data-act="p_goal" data-k="l" data-area="${f==='all'?'learn':f}">شيء جديد أتعلمه</button>
+ ${done.length?`<h2>ما تعلّمته</h2><div class="list">${rows(done)}</div>`:''}
+ <p class="sub" style="margin-top:8px">ما تضيفه في الجانب الديني أو الاقتصادي أو هنا يُجمع في هذا المرجع، ويظهر أيضًا في تطوير الذات.</p></div>`;
+}
+function deenAct(a,d,el){
+ const id=d.id;
+ switch(a){
+  case'r_chk':{const dd=ui.deenDay||today(),o=S.deen.log[dd]??={};if(o[id])delete o[id];else o[id]=1;save();return render()}
+  case'r_cnt':{const dd=ui.deenDay||today(),o=S.deen.log[dd]??={};o[id]=Math.max(0,(+o[id]||0)+ +d.n);if(!o[id])delete o[id];save();return render()}
+  case'r_day':{const n=addD(ui.deenDay||today(),+d.n);if(n<=today()){ui.deenDay=n;render()}return}
+  case'r_item':return deenItemSheet(dItems().find(x=>x.id===id));
+  case'r_delItem':return confirmSheet('حذف هذه العبادة من المتابعة؟','حذف',()=>{S.deen.items=dItems().filter(x=>x.id!==id);save();render()});
+  case'r_lf':ui.lf=d.k;return render();
+  case'r_noteEdit':{const n=S.econ.notes.find(x=>x.id===id);return sheet(`<h3>تعديل الدرس</h3><form data-form="r_noteSave" data-id="${n.id}"><textarea class="in" name="text" required style="width:100%">${esc(n.text)}</textarea><div class="f" style="margin-top:12px"><button class="btn" style="flex:1">حفظ</button><button type="button" class="btn red" data-act="r_noteDel" data-id="${n.id}">حذف</button></div></form>`)}
+  case'r_noteDel':S.econ.notes=S.econ.notes.filter(x=>x.id!==id);save();closeSheet();return render();
+ }
+}
+function deenSubmit(k,f,v){
+ const now=Date.now();
+ switch(k){
+  case'r_item':{const o={name:v('name'),group:v('group'),kind:v('kind'),target:Math.max(1,Math.round(num(v('target'))||1)),unit:v('unit')};
+   if(f.dataset.id)Object.assign(dItems().find(x=>x.id===f.dataset.id),o);else dItems().push({id:'d'+uid(),...o});return}
+  case'r_note':S.econ.notes.push({id:uid(),text:v('text'),date:today(),at:now});toast('حُفظ الدرس');return;
+  case'r_noteSave':S.econ.notes.find(x=>x.id===f.dataset.id).text=v('text');return;
+ }
+}
+
 /* ========== النوافذ السفلية ========== */
 function sheet(html,onOpen){
  $('#layer').innerHTML=`<div class="scrim" data-act="close"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div></div>`;
@@ -1350,6 +1452,12 @@ function addTo(id){
  if(s.type==='learn')return learnSheet();
  if(s.type==='money')return moneyAdd();
  if(s.type==='sport')return sportAdd();
+ if(s.type==='deen')return sheet(`<h3 style="color:${s.color}">إضافة إلى الجانب الديني</h3><div class="pick">
+  <button style="--c:${s.color}" data-act="r_item"><span class="ic">${ic('deen')}</span>عبادة أتابعها</button>
+  <button style="--c:${s.color}" data-act="p_goal" data-k="l" data-area="deen"><span class="ic">${ic('learn')}</span>علم شرعي أتعلمه</button></div>`);
+ if(s.type==='econ')return sheet(`<h3 style="color:${s.color}">إضافة إلى المجال الاقتصادي</h3><div class="pick">
+  <button style="--c:${s.color}" data-act="p_goal" data-k="l" data-area="econ"><span class="ic">${ic('learn')}</span>موضوع أتعلمه</button></div>
+  <form data-form="r_note" style="margin-top:12px"><textarea class="in" name="text" required placeholder="أو اكتب درسًا تجاريًا تعلمته" style="width:100%"></textarea><button class="btn" style="width:100%;margin-top:8px;background:${s.color};color:#fff">حفظ الدرس</button></form>`);
  if(s.type==='ideas')return sheet(`<h3 style="color:${s.color}">فكرة سريعة</h3><form data-form="idea"><textarea class="in" name="text" required style="width:100%" placeholder="اكتب فكرتك…"></textarea><button class="btn" style="width:100%;margin-top:10px;background:${s.color}">حفظ</button></form>`);
  return sheet(`<h3 style="color:${s.color}">${esc(s.name)}</h3><form data-form="item" data-sec="${esc(s.id)}"><input class="in" name="text" required style="width:100%" placeholder="عنصر جديد…"><button class="btn" style="width:100%;margin-top:10px;background:${s.color}">إضافة</button></form>
   <button class="btn ghost" style="width:100%;margin-top:8px" data-act="addTaskFor" data-sec="${esc(s.id)}">أو مهمة بوقت وتاريخ</button>`);
@@ -1389,6 +1497,7 @@ document.addEventListener('click',async e=>{
  if(a&&a.startsWith('p_'))return planAct(a,d,el);
  if(a&&a.startsWith('s_'))return sportAct(a,d);
  if(a&&a.startsWith('t_'))return timeAct(a,d,el);
+ if(a&&a.startsWith('r_'))return deenAct(a,d,el);
  if(a&&(a.startsWith('m_')||a==='mtab'||a==='mmon'))return moneyAct(a,d,el,e);
  if(a==='theme'){S.theme=d.k||(S.theme==='dark'?'light':'dark');save();render();return}
  if(a==='close'){if(e.target===el)closeSheet();return}
@@ -1464,6 +1573,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('submit',e=>{
  e.preventDefault();
  const f=e.target,v=n=>(f.elements[n]?.value??'').trim(),k=f.dataset.form,now=Date.now();
+ if(k.startsWith('r_')){if(deenSubmit(k,f,v)===false)return;save();closeSheet();render();return}
  if(k==='t_done'){if(timeSubmit(k,f,v)===false)return;save();closeSheet();render();return}
  if(k.startsWith('s_')){if(sportSubmit(k,f,v)===false)return;save();closeSheet();render();return}
  if(k.startsWith('p_')){if(planSubmit(k,f,v)===false)return;save();closeSheet();render();return}
