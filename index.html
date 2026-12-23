@@ -122,6 +122,7 @@ svg.chart{width:100%;height:150px;display:block}
 .note{font-size:14px;color:var(--mute);background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:10px}
 .toast{position:fixed;bottom:calc(var(--nav) + 18px + env(safe-area-inset-bottom));inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:60;font-size:14px}
 .link{color:var(--c,var(--tasks));font-weight:600}
+.pri{display:inline-block;font-size:11px;font-weight:600;border:1px solid;border-radius:6px;padding:0 5px;margin-inline-end:4px;vertical-align:1px}
 </style>
 </head>
 <body>
@@ -191,7 +192,7 @@ const BUILTIN=[
  {id:'sport',name:'الرياضة',type:'sport',color:'#0891b2'},
 ];
 const COLORS=['#2563eb','#7c3aed','#16a34a','#ea580c','#ca8a04','#db2777','#0891b2','#dc2626','#4b5563','#0d9488'];
-const fresh=()=>({v:1,name:'',sections:BUILTIN.map(s=>({...s,builtin:true})),tasks:[],habits:[],goals:[],health:{goals:[],weights:[],daily:{},metrics:defMetrics(),meals:[]},sport:{sports:[],clubs:[],sessions:[]},deen:defDeen(),econ:{notes:[],plans:[]},master:null,masterHistory:[],learn:[],ideas:[],items:[],money:freshMoney(),theme:'light',wsDay:1,startDate:today()});
+const fresh=()=>({v:1,name:'',sections:BUILTIN.map(s=>({...s,builtin:true})),tasks:[],habits:[],goals:[],health:{goals:[],weights:[],daily:{},metrics:defMetrics(),meals:[]},sport:{sports:[],clubs:[],sessions:[]},deen:defDeen(),econ:{notes:[],plans:[]},master:null,masterHistory:[],rest:[0],weekRest:{},learn:[],ideas:[],items:[],money:freshMoney(),theme:'light',wsDay:1,startDate:today()});
 function migrate(d){
  const f=fresh();
  for(const k in f)if(d[k]===undefined)d[k]=f[k];
@@ -214,7 +215,7 @@ const sec=id=>S.sections.find(s=>s.id===id);
 const col=id=>sec(id)?.color||'#64748b';
 
 /* ========== حالة الواجهة ========== */
-const ui={rk:'week',rw:weekStart(today()),rm:today().slice(0,7),mtab:'home',month:today().slice(0,7),tab:'day',day:today(),week:weekStart(today()),healthTab:'weight',flash:null};
+const ui={mm:today().slice(0,7),rk:'week',rw:weekStart(today()),rm:today().slice(0,7),mtab:'home',month:today().slice(0,7),tab:'day',day:today(),week:weekStart(today()),healthTab:'weight',flash:null};
 let route='home';
 function go(r){if(location.hash.slice(1)!==r)location.hash=r;else{route=r;render()}}
 addEventListener('hashchange',()=>{route=location.hash.slice(1)||'home';closeSheet();render();scrollTo(0,0)});
@@ -233,7 +234,7 @@ function renderNav(){
 
 /* ========== ملخصات ========== */
 const dayTasks=d=>S.tasks.filter(t=>t.kind!=='week'&&t.date===d).sort(byTime);
-function byTime(a,b){if(!!a.time!==!!b.time)return a.time?-1:1;return(a.time||'').localeCompare(b.time||'')||a.created-b.created}
+function byTime(a,b){if(!!a.time!==!!b.time)return a.time?-1:1;return(a.time||'').localeCompare(b.time||'')||(a.time?0:(PRANK[priOf(a)]-PRANK[priOf(b)]))||a.created-b.created}
 const lastW=()=>S.health.weights.slice().sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
 const wGoal=()=>S.health.goals.find(g=>!g.done&&g.target!=null);
 function summary(s){
@@ -285,6 +286,7 @@ function vHome(){
   <span class="t"><small>${next?(next.time?'التالي الساعة '+esc(fmtTime(next.time)):'التالي'):'مهام اليوم'}</small><b>${next?esc(next.title):l.length?'أنجزت كل مهامك اليوم':'لا مهام اليوم، خطّط ليومك'}</b></span>
   <span style="opacity:.6">${ic('prev',20)}</span></button>
  ${(()=>{const W=devIndex(weekStart(t),t);return W.p==null&&!S.master?'':`<button class="sec" style="--c:var(--self);min-height:0;width:100%;margin-top:12px;flex-direction:row;align-items:center;gap:12px" data-go="sec-self"><span class="ic">${ic('self')}</span><span style="flex:1"><small>مؤشر تطوير الذات هذا الأسبوع</small><b style="margin-top:2px">${W.p==null?'—':Math.round(W.p)+'%'}</b></span></button>`})()}
+ ${dailyBrief()}
  ${reportCards()}
  <h2>الأقسام</h2>
  <div class="grid">
@@ -303,9 +305,9 @@ function vSection(s){
 /* ---- المهام ---- */
 function vTasks(){
  const c=col('tasks');
- return `<div style="--c:${c}">${head('المهام',c,ui.tab==='day'?esc(fmtDate(ui.day)):ui.tab==='week'?'تخطيط الأسبوع':'أين يذهب وقتك من 24 ساعة')}
- <div class="seg" role="tablist"><button data-tab="day" class="${ui.tab==='day'?'on':''}">يومي</button><button data-tab="week" class="${ui.tab==='week'?'on':''}">أسبوعي</button><button data-tab="time" class="${ui.tab==='time'?'on':''}">الوقت</button></div>
- ${ui.tab==='day'?vDay():ui.tab==='week'?vWeek():vTime()}</div>`;
+ return `<div style="--c:${c}">${head('المهام',c,ui.tab==='day'?esc(fmtDate(ui.day)):ui.tab==='week'?'تخطيط الأسبوع':ui.tab==='month'?'مهام الشهر':'أين يذهب وقتك من 24 ساعة')}
+ <div class="seg" role="tablist"><button data-tab="day" class="${ui.tab==='day'?'on':''}">يومي</button><button data-tab="week" class="${ui.tab==='week'?'on':''}">أسبوعي</button><button data-tab="month" class="${ui.tab==='month'?'on':''}">شهري</button><button data-tab="time" class="${ui.tab==='time'?'on':''}">الوقت</button></div>
+ ${ui.tab==='day'?vDay():ui.tab==='week'?vWeek():ui.tab==='month'?vMonth():vTime()}</div>`;
 }
 /* ---- تطوير الذات ---- */
 function healthPct(g){
@@ -753,7 +755,7 @@ function ensureAuto(){
 }
 function toggleTaskDone(t){
  const g=goalByRef(t.goal),b=g?gPct(g.o,g.ref):0;
- t.done=!t.done;t.doneAt=t.done?Date.now():null;
+ t.done=!t.done;t.doneAt=t.done?Date.now():null;if(!t.done){delete t.lateMark;delete t.startedAt}
  if(!g)return;
  if(!t.done&&g.o.autoDone){g.o.done=false;g.o.autoDone=false}
  const a=gPct(g.o,g.ref);
@@ -763,6 +765,7 @@ function toggleTaskDone(t){
 }
 function carry(t,to,mode){
  t.moves=(t.moves||0)+1;
+ if(t.kind==='month'){t.origMonth??=t.month;t.kind='day';t.date=to;t.time='';delete t.month;return}
  if(t.kind==='week'&&mode==='week'){t.origWeek??=t.week;t.week=to}
  else if(t.kind==='week'){t.fromWeek??=t.week;t.kind='day';t.date=to;t.time='';delete t.week}
  else{t.orig??=t.date;t.date=to}
@@ -774,7 +777,8 @@ const overdueW=()=>S.tasks.filter(t=>t.kind==='week'&&!t.done&&t.week<weekStart(
 /* ---- صفوف المهام ---- */
 function taskRow(x,canUp,showDate){
  const sc=x.sec&&x.sec!=='tasks'?sec(x.sec):null,g=goalByRef(x.goal);
- const past=!x.done&&(x.kind==='week'?x.week<weekStart(today()):x.date<today());
+ const past=!x.done&&(x.kind==='week'?x.week<weekStart(today()):x.kind==='month'?x.month<ymOf(today()):x.date<today());
+ const pr=PRI[priOf(x)];
  const bits=[];
  if(showDate)bits.push(esc(fmtShort(x.date||x.week))+(x.time?' · '+fmtTime(x.time):''));
  if(x.dur||x.actual!=null){const u=x.done?usedMin(x):null;bits.push((x.time&&x.kind!=='week'?`${fmtTime(x.time)} – ${fmtTime(addMin(x.time,u??x.dur))} · `:'')+(u!=null&&x.dur&&u!==x.dur?`خطّطت ${fmtDur(x.dur)}، أخذت <b style="color:${u>x.dur?RED:GREEN}">${fmtDur(u)}</b>`:fmtDur(u??x.dur)))}
@@ -782,11 +786,14 @@ function taskRow(x,canUp,showDate){
  if(g)bits.push(`<span style="color:${col(g.sec)}">هدف: ${esc(g.o.title)} · ${pctTxt(gPct(g.o,g.ref))}</span>`);
  else if(sc)bits.push(`<span class="dot" style="background:${esc(sc.color)}"></span> ${esc(sc.name)}`);
  if(x.moves)bits.push(`مُرحّلة${x.moves>1?' '+x.moves+' مرات':''}`);
+ if(x.done&&x.doneAt)bits.push(`تمت الساعة ${esc(fmtTime(hmOf(x.doneAt)))}${x.kind!=='day'||ymd(new Date(x.doneAt))!==x.date?' يوم '+esc(fmtShort(ymd(new Date(x.doneAt)))):''}${x.lateMark?` <b style="color:${YELLOW}">علّمتها بعد موعدها بـ${esc(fmtDur(x.lateMark))}</b>`:''}`);
+ if(!x.done&&x.startedAt)bits.push(`<b style="color:var(--tasks)">بدأت الساعة ${esc(fmtTime(hmOf(x.startedAt)))}</b>`);
  return `<div class="row ${x.done?'done':''}" data-row="${x.id}" style="--c:${col(x.sec||'tasks')}">
   <button class="chk ${x.done?'on':''}" data-act="toggleTask" data-id="${x.id}" aria-label="تم">${x.done?ic('check',16):''}</button>
-  <div class="t"><span>${esc(x.title)}</span>${bits.length?`<small>${bits.join(' · ')}</small>`:''}</div>
+  <div class="t"><span>${esc(x.title)}</span>${bits.length||!x.done?`<small>${x.done?'':`<b class="pri" style="color:${pr[1]};border-color:${pr[1]}">${pr[0]}</b>`}${bits.join(' · ')}</small>`:''}</div>
+  ${!x.done&&!past&&x.kind!=='week'&&x.kind!=='month'&&x.date===today()?`<button class="tag" style="flex:none;min-height:34px;${x.startedAt?'background:var(--tasks);color:#fff':''}" data-act="startTask" data-id="${x.id}">${x.startedAt?'جارية':'ابدأ'}</button>`:''}
   ${past?`<button class="tag" style="flex:none;min-height:34px" data-act="p_carry" data-id="${x.id}">رحّل</button>`:''}
-  ${x.kind==='week'||past?'':`<input class="time" type="time" value="${esc(x.time||'')}" data-time="${x.id}" aria-label="وقت المهمة">`}
+  ${x.kind==='week'||x.kind==='month'||past?'':`<input class="time" type="time" value="${esc(x.time||'')}" data-time="${x.id}" aria-label="وقت المهمة">`}
   ${canUp&&!past?`<button class="ib" data-act="upTask" data-id="${x.id}" aria-label="قدّمها">${ic('up',20)}</button>`:''}
   <button class="ib" data-act="taskMenu" data-id="${x.id}" aria-label="خيارات">${ic('edit',18)}</button>
  </div>`;
@@ -805,9 +812,12 @@ function vDay(){
  const lm=l.filter(x=>!isDev(x)),ld=l.filter(isDev),dm=lm.filter(x=>x.done).length,ddv=ld.filter(x=>x.done).length;
  const quick=ui.day===t?'اليوم':ui.day===addD(t,1)?'غدًا':fmtShort(ui.day);
  const od=ui.day===t?overdue():[];
+ const rest=isRest(ui.day),es=essentials(l),lo=l.filter(x=>priOf(x)==='low'&&!x.done);
  return `<div class="strip"><button class="ib" data-wk="-7" aria-label="الأسبوع السابق">${ic('fwd')}</button>${strip}<button class="ib" data-wk="7" aria-label="الأسبوع التالي">${ic('prev')}</button></div>
  <div class="f" style="margin-top:8px">${ui.day!==t?`<button class="tag" data-day="${t}">اليوم</button>`:''}${ui.day!==addD(t,1)?`<button class="tag" data-day="${addD(t,1)}">خطّط لغدٍ</button>`:''}<button class="tag" data-go="report">التقرير</button></div>
- ${l.length?pctBox(p,`إنجاز ${esc(quick)}`,`المهام ${dm} من ${lm.length}${ld.length?` · تطوير الذات ${ddv} من ${ld.length}`:''}${(()=>{const T=dayTime(ui.day);return T.plan?` · مخطط ${fmtDur(T.plan)} من 24 س`:''})()}`):''}
+ ${l.length?pctBox(p,`إنجاز ${esc(quick)}`,`${l.length?priLine(l)+' · ':''}المهام ${dm} من ${lm.length}${ld.length?` · تطوير الذات ${ddv} من ${ld.length}`:''}${(()=>{const T=dayTime(ui.day);return T.plan?` · مخطط ${fmtDur(T.plan)} من 24 س`:''})()}`):''}
+ ${rest?`<div class="note" style="margin-top:10px">${esc(quick)} يوم راحة${l.length?'، خفّف مهامك فيه':''}. تغيّر أيام الراحة من تبويب الأسبوعي.</div>`:''}
+ ${es.n&&es.d===es.n?`<div class="note" style="margin-top:10px;color:${GREEN}">أنجزت كل المهام المهمة جدًا والمتوسطة (${es.n}).${lo.length?` الآن تقدر تنتقل للعادية (${lo.length}) أو ترتاح.`:' تقدر ترتاح.'}</div>`:''}
  ${od.length?`<h2 style="display:flex;justify-content:space-between;align-items:center"><span>لم تتيسر من قبل (${od.length})</span><button class="tag" data-act="p_carryAll">رحّل الكل لليوم</button></h2>
   <div class="list">${od.slice(0,8).map(x=>`<div class="row" style="--c:${col(x.sec||'tasks')}"><div class="t"><span>${esc(x.title)}</span><small>${esc(fmtDate(x.date))}${x.time?' · '+fmtTime(x.time):''}</small></div>
   <button class="tag" style="min-height:34px" data-act="p_to" data-id="${x.id}" data-d="${t}">لليوم</button><button class="tag" style="min-height:34px" data-act="p_carry" data-id="${x.id}">يوم آخر</button></div>`).join('')}</div>
@@ -820,33 +830,41 @@ function vDay(){
   <input class="in" name="title" placeholder="مهمة جديدة…" aria-label="عنوان المهمة" required>
   <input class="in time" type="time" name="time" aria-label="الوقت" style="flex:none;min-height:46px">
   <select class="in" name="dur" style="flex:0 1 110px" aria-label="المدة"><option value="">المدة</option>${DUR_CHIPS.map(m=>`<option value="${m}">${fmtDur(m)}</option>`).join('')}</select>
+  ${priSel('mid','style="flex:0 1 110px" aria-label="الأهمية"')}
   <button class="btn c">إضافة</button>
  </form>
- <p class="sub" style="margin-top:10px">غيّر وقت أي مهمة وستنتقل لمكانها مباشرة. المهمة التي لم تتيسر لا تضيع، رحّلها ليوم آخر.</p>`;
+ <p class="sub" style="margin-top:10px">ابدأ بالمهام المهمة جدًا ثم المتوسطة، والعادية بعدها. غيّر وقت أي مهمة وستنتقل لمكانها مباشرة. المهمة التي لم تتيسر لا تضيع، رحّلها ليوم آخر.</p>`;
 }
 /* ---- أسبوعي ---- */
 function vWeek(){
  const ws=ui.week,we=addD(ws,6),t=today(),cw=weekStart(t);
- const wt=S.tasks.filter(x=>x.kind==='week'&&x.week===ws),wd=wt.filter(x=>x.done).length;
+ const wt=S.tasks.filter(x=>x.kind==='week'&&x.week===ws).sort(byPri),wd=wt.filter(x=>x.done).length,rs=restOf(ws),wes=essentials(wt);
  const allDay=[...Array(7)].flatMap((_,i)=>dayTasks(addD(ws,i))),dd=allDay.filter(x=>x.done).length;
  const tot=wt.length+allDay.length,p=tot?(wd+dd)/tot*100:0;
  const odw=ws===cw?overdueW():[];
  const days=[...Array(7)].map((_,i)=>{const d=addD(ws,i),l=dayTasks(d),dn=l.filter(x=>x.done).length;
-  return `<button class="wd" data-openday="${d}"><span>${DAYS[pd(d).getDay()]}${d===t?' <span class="dot" style="background:var(--tasks)"></span>':''}</span><span class="bar2"><span style="width:${l.length?dn/l.length*100:0}%"></span></span><small>${l.length?Math.round(dn/l.length*100)+'%':'—'}</small></button>`}).join('');
+  const r=rs.includes(pd(d).getDay()),hi=l.filter(x=>priOf(x)==='high').length;
+  return `<button class="wd" data-openday="${d}" style="${r?'opacity:.75':''}"><span>${DAYS[pd(d).getDay()]}${d===t?' <span class="dot" style="background:var(--tasks)"></span>':''}${r?' <small class="sub">راحة</small>':''}</span><span class="bar2"><span style="width:${l.length?dn/l.length*100:0}%"></span></span><small>${l.length?Math.round(dn/l.length*100)+'%'+(hi?` · ${hi} مهمة جدًا`:''):(r?'راحة':'—')}</small></button>`}).join('');
  return `<div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px">
   <button class="ib" data-wkw="-7" aria-label="السابق">${ic('fwd')}</button>
   <b>${esc(fmtShort(ws))} – ${esc(fmtShort(we))}</b>
   <button class="ib" data-wkw="7" aria-label="التالي">${ic('prev')}</button></div>
  ${tot?pctBox(p,'إنجاز الأسبوع',`الأهداف الأسبوعية ${wd} من ${wt.length} · المهام اليومية ${dd} من ${allDay.length}`):''}
+ <h2>أيام الراحة هذا الأسبوع</h2><p class="sub">اضغط على اليوم لتجعله راحة أو عمل. أيام العمل ${7-rs.length} وأيام الراحة ${rs.length}.${S.weekRest?.[ws]?` <button class="tag" data-act="q_restReset" data-ws="${ws}">رجوع للافتراضي</button>`:''}</p>${restChips(ws,'q_restWeek')}
+ ${wes.n?`<div class="note" style="margin-top:10px;${wes.d===wes.n?`color:${GREEN}`:''}">${wes.d===wes.n?`أنجزت أساسيات الأسبوع (${wes.n}). تقدر ترتاح في أيام راحتك.`:`أساسيات الأسبوع: ${wes.d} من ${wes.n}. أنهِها قبل أيام الراحة.`}</div>`:''}
  ${odw.length?`<h2>لم تتيسر من الأسابيع الماضية</h2><div class="list">${odw.map(x=>taskRow(x,false)).join('')}</div>`:''}
  <h2>أهداف هذا الأسبوع</h2>
  ${wt.length?`<div class="list">${wt.map(x=>taskRow(x,false)).join('')}</div>`:`<div class="empty">ماذا تريد أن تنجز هذا الأسبوع؟</div>`}
- <form class="f" data-form="weekTask"><input class="in" name="title" placeholder="هدف أسبوعي…" required aria-label="هدف أسبوعي"><button class="btn c">إضافة</button></form>
+ <form class="f" data-form="weekTask"><input class="in" name="title" placeholder="هدف أسبوعي…" required aria-label="هدف أسبوعي">${priSel('mid','style="flex:0 1 120px" aria-label="الأهمية"')}<button class="btn c">إضافة</button></form>
  <h2>أيام الأسبوع</h2><div class="list week">${days}</div>
  <button class="btn ghost" style="margin-top:12px;width:100%" data-act="p_report" data-k="week" data-d="${ws}">ملخص هذا الأسبوع</button>`;
 }
 function carrySheet(t){
  const td=today();
+ if(t.kind==='month'){const cm=ymOf(td);
+  return sheet(`<h3>ترحيل «${esc(t.title)}»</h3><p class="sub">لم تتيسر هذا الشهر؟ رحّلها لشهر آخر أو حدّد لها يومًا.</p>
+  <div class="f">${t.month<cm?`<button class="btn ghost" data-act="q_toM" data-id="${t.id}" data-m="${cm}">هذا الشهر</button>`:''}<button class="btn ghost" data-act="q_toM" data-id="${t.id}" data-m="${ymAdd(t.month<cm?cm:t.month,1)}">الشهر القادم</button></div>
+  <label class="l">أو حدّد لها يومًا</label><form class="f" data-form="p_carryDate" data-id="${t.id}" style="margin-top:0"><input class="in" type="date" name="date" value="${td}" required><button class="btn">رحّل</button></form>`)}
  if(t.kind==='week'){const cw=weekStart(td);
   return sheet(`<h3>ترحيل «${esc(t.title)}»</h3><p class="sub">لم تتيسر؟ اختر متى تعود لها بدل أن تضيع.</p>
   <div class="f">${t.week<cw?`<button class="btn ghost" data-act="p_toW" data-id="${t.id}" data-d="${cw}">هذا الأسبوع</button>`:''}<button class="btn ghost" data-act="p_toW" data-id="${t.id}" data-d="${addD(t.week<cw?cw:t.week,7)}">الأسبوع القادم</button></div>
@@ -938,6 +956,8 @@ function report(f,t){
  R.carried=S.tasks.filter(x=>x.moves&&((x.orig&&x.orig>=ef&&x.orig<=t)||(x.origWeek&&x.origWeek>=addD(ef,-6)&&x.origWeek<=t)||(x.fromWeek&&x.fromWeek>=addD(ef,-6)&&x.fromWeek<=t))).length;
  const wts=S.tasks.filter(x=>x.kind==='week'&&x.week>=addD(ef,-6)&&x.week<=t&&addD(x.week,6)>=ef);
  R.wTot=wts.length;R.wDone=wts.filter(x=>x.done).length;
+ const mts=S.tasks.filter(x=>x.kind==='month'&&x.month>=ymOf(ef)&&x.month<=ymOf(t));R.mTot=mts.length;R.mDone=mts.filter(x=>x.done).length;
+ R.pri=priCounts([...dts,...wts,...mts]);R.restDays=0;for(let d=f;d<=t;d=addD(d,1))if(isRest(d))R.restDays++;
  let hc=0,hp=0;R.habits=S.habits.map(h=>{const hs=ymd(new Date(h.created||Date.now()));let from=ef<hs?hs:ef,n=0,pos=0;for(let d=from;d<=et;d=addD(d,1)){pos++;if(h.log?.[d])n++}hc+=n;hp+=pos;return{h,n,pos}});
  R.hDone=hc;R.hPos=hp;
  R.goals=allGoals().map(g=>({...g,n:sessions(g.ref,ef,t),p:gPct(g.o,g.ref)})).filter(g=>g.n||!g.o.done);
@@ -971,6 +991,9 @@ function vReport(){
  ${before?`<div class="empty" style="margin-top:14px">سجلّك يبدأ من ${esc(fmtDate(S.startDate))}. هذه الفترة قبله.</div>`:`
  ${R.score!=null?pctBox(R.score,'مؤشر تطوير الذات',verdict):`<div class="empty" style="margin-top:14px">${verdict}</div>`}
  <div class="stats">${stat('المهام اليومية',pc(R.tDone,R.tTot),`${R.tDone} من ${R.tTot}`)}${stat('أهداف الأسابيع',pc(R.wDone,R.wTot),`${R.wDone} من ${R.wTot}`)}${stat('العادات',pc(R.hDone,R.hPos),`${R.hDone} من ${R.hPos}`)}</div>
+ ${R.mTot?`<div class="stats">${stat('مهام الشهر',pc(R.mDone,R.mTot),`${R.mDone} من ${R.mTot}`)}</div>`:''}
+ ${R.tTot+R.wTot+R.mTot?`<h2>حسب الأهمية</h2><div class="stats">${Object.entries(PRI).map(([k2,[n]])=>stat(n,pc(R.pri[k2][1],R.pri[k2][0]),`${R.pri[k2][1]} من ${R.pri[k2][0]}`)).join('')}</div>`:''}
+ ${R.restDays?`<p class="sub" style="margin-top:8px">أيام الراحة في هذه الفترة: ${R.restDays}</p>`:''}
  ${R.carried?`<p class="sub" style="margin-top:8px">رحّلت ${R.carried} ${R.carried===1?'مهمة':'مهام'} بدل أن تضيع.</p>`:''}
  <h2>المجالات</h2><div class="list">${[{s:sec('self'),p:R.dev.self,bits:[]},...R.dev.rows].filter(r=>r.p!=null).map(r=>`<div class="row"><span class="dot" style="background:${esc(r.s.color)}"></span><div class="t"><span>${esc(r.s.name)}</span><small>${esc(r.bits.join(' · '))}</small><div class="bar2" style="margin-top:6px"><span style="width:${r.p}%;background:${esc(r.s.color)}"></span></div></div><b>${Math.round(r.p)}%</b></div>`).join('')||'<div class="empty">لا بيانات في هذه الفترة.</div>'}</div>
  <h2>${wk?'الأيام':'الأسابيع'}</h2>
@@ -994,11 +1017,85 @@ function reportCards(){
   <button class="sec" style="--c:var(--self);min-height:0" data-act="p_report" data-k="month" data-d="${mm}"><span><small>${newM?'ملخص الشهر الماضي جاهز':'ملخص الشهر'}</small><b style="margin-top:2px">${esc(ymName(mm))}</b></span></button></div>`;
 }
 function weekStartW(s,ws){const d=pd(s);d.setDate(d.getDate()-((d.getDay()-ws+7)%7));return ymd(d)}
+/* ========== الأولويات وأيام الراحة والمهام الشهرية ========== */
+const PRI={high:['مهمة جدًا','#dc2626'],mid:['متوسطة','#d97706'],low:['عادية','#94a3b8']};
+const PRANK={high:0,mid:1,low:2};
+const priOf=t=>PRI[t.pri]?t.pri:'mid';
+const byPri=(a,b)=>(a.done-b.done)||(PRANK[priOf(a)]-PRANK[priOf(b)])||(a.created-b.created);
+function priField(val='mid'){
+ return `<input type="hidden" name="pri" value="${val}"><div class="seg" style="margin-top:8px">${Object.entries(PRI).map(([k,[n,c]])=>`<button type="button" data-act="q_pri" data-p="${k}" class="${val===k?'on':''}" style="${val===k?`color:${c};font-weight:700`:''}">${n}</button>`).join('')}</div>`;
+}
+const priSel=(val='mid',extra='')=>sel('pri',Object.entries(PRI).map(([k,v])=>[k,v[0]]),val,extra);
+const WEEKDAYS=()=>[...Array(7)].map((_,i)=>(+(S.wsDay??1)+i)%7);
+function restOf(ws){return S.weekRest?.[ws]??S.rest??[]}
+function isRest(d){return restOf(weekStart(d)).includes(pd(d).getDay())}
+const monthTasks=m=>S.tasks.filter(t=>t.kind==='month'&&t.month===m).sort(byPri);
+const overdueM=()=>S.tasks.filter(t=>t.kind==='month'&&!t.done&&t.month<ymOf(today()));
+function scopeOf(t){return t.kind==='week'?S.tasks.filter(x=>x.kind==='week'&&x.week===t.week):t.kind==='month'?monthTasks(t.month):dayTasks(t.date)}
+function lowFirstWarn(t){
+ if(t.done||priOf(t)==='high')return;
+ const above=scopeOf(t).filter(x=>x!==t&&!x.done&&PRANK[priOf(x)]<PRANK[priOf(t)]);
+ if(above.length)setTimeout(()=>toast(`تذكير: باقي ${above.length} ${above.length===1?'مهمة أهم':'مهام أهم'} لم تُنجز بعد${above[0]?' مثل «'+above[0].title+'»':''}`),2300);
+}
+function essentials(list){const e=list.filter(x=>priOf(x)!=='low');return{n:e.length,d:e.filter(x=>x.done).length}}
+function priCounts(list){const r={high:[0,0],mid:[0,0],low:[0,0]};list.forEach(x=>{const p=priOf(x);r[p][0]++;if(x.done)r[p][1]++});return r}
+function priLine(list){const r=priCounts(list);return Object.entries(PRI).filter(([k])=>r[k][0]).map(([k,[n]])=>`${n} ${r[k][1]}/${r[k][0]}`).join(' · ')}
+function restChips(ws,act){
+ const r=restOf(ws);
+ return `<div class="chips" style="gap:6px;margin-top:8px">${WEEKDAYS().map(dw=>{const on=r.includes(dw);return `<button class="tag" style="min-height:36px;${on?'background:var(--soft);color:var(--mute);text-decoration:line-through':'background:color-mix(in srgb,var(--tasks) 14%,transparent);color:var(--ink)'}" data-act="${act}" data-w="${dw}" data-ws="${ws}">${DAYS[dw]}</button>`}).join('')}</div>`;
+}
+function vMonth(){
+ const m=ui.mm||ymOf(today()),c=col('tasks'),l=monthTasks(m),dn=l.filter(x=>x.done).length,es=essentials(l),cm=ymOf(today());
+ const odm=m===cm?overdueM():[];
+ const weeks=[];let s=weekStart(ymFirst(m));while(s<=ymLast(m)){const wt=S.tasks.filter(x=>x.kind==='week'&&x.week===s),dts=[...Array(7)].map((_,i)=>addD(s,i)).filter(d=>ymOf(d)===m).flatMap(dayTasks),all=[...wt,...dts],d2=all.filter(x=>x.done).length;
+  weeks.push(`<button class="wd" data-act="q_openWeek" data-d="${s}"><span style="width:110px">${esc(fmtShort(s))} – ${esc(fmtShort(addD(s,6)))}</span><span class="bar2"><span style="width:${all.length?d2/all.length*100:0}%"></span></span><small>${all.length?Math.round(d2/all.length*100)+'%':'—'}</small></button>`);s=addD(s,7)}
+ return `<div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><button class="ib" data-act="q_mnav" data-n="-1" aria-label="الشهر السابق">${ic('back')}</button><b>${esc(ymName(m))}</b><button class="ib" data-act="q_mnav" data-n="1" aria-label="الشهر التالي">${ic('prev')}</button></div>
+ ${l.length?pctBox(l.length?dn/l.length*100:0,'إنجاز مهام الشهر',`${priLine(l)}${es.n?` · الأساسية ${es.d} من ${es.n}`:''}`):''}
+ ${odm.length?`<h2>لم تتيسر من الأشهر الماضية</h2><div class="list">${odm.map(x=>taskRow(x,false)).join('')}</div>`:''}
+ <h2>مهام الشهر</h2>
+ ${l.length?`<div class="list">${l.map(x=>taskRow(x,false)).join('')}</div>`:`<div class="empty">ما المهام الكبيرة التي تريد إنجازها هذا الشهر؟ حدّد أهميتها.</div>`}
+ <form class="f" data-form="q_month"><input class="in" name="title" placeholder="مهمة شهرية…" required aria-label="مهمة شهرية">${priSel('mid','style="flex:0 1 120px" aria-label="الأهمية"')}<button class="btn c">إضافة</button></form>
+ <h2>أسابيع الشهر</h2><div class="list week">${weeks.join('')}</div>`;
+}
+function dailyBrief(){
+ const t=today(),h=new Date().getHours(),l=dayTasks(t),rest=isRest(t);
+ const ws=weekStart(t),wk=S.tasks.filter(x=>x.kind==='week'&&x.week===ws),mo=monthTasks(ymOf(t));
+ const hi=l.filter(x=>priOf(x)==='high'),mi=l.filter(x=>priOf(x)==='mid'),lo=l.filter(x=>priOf(x)==='low');
+ const we=essentials(wk),me=essentials(mo),tm=dayTasks(addD(t,1));
+ const item=x=>`<div style="display:flex;gap:8px;align-items:baseline;${x.done?'opacity:.5;text-decoration:line-through':''}"><span>${x.time?esc(fmtTime(x.time)):'—'}</span><span style="flex:1">${esc(x.title)}</span></div>`;
+ const evening=h>=18?`<button class="sec" style="--c:var(--tasks);min-height:0;width:100%;margin-top:12px;flex-direction:row;align-items:center;gap:12px" data-act="q_plan" data-d="${addD(t,1)}"><span class="ic">${ic('tasks')}</span><span style="flex:1"><small>${isRest(addD(t,1))?'غدًا يوم راحة':'خطّط لغدٍ قبل النوم'}</small><b style="margin-top:2px">${tm.length?`مخطط ${tm.length} ${tm.length===1?'مهمة':'مهام'} لغد`:'لم تخطط لغد بعد'}</b></span></button>`:'';
+ if(!l.length&&!wk.length&&!mo.length)return evening;
+ return `<div class="hero" style="--c:var(--tasks);margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">ملخص اليوم</b><span class="tag">${rest?'يوم راحة':'يوم عمل'}</span></div>
+  ${hi.length?`<p style="margin:10px 0 4px;color:${PRI.high[1]};font-weight:600">مهمة جدًا (${hi.filter(x=>x.done).length}/${hi.length})</p>${hi.slice(0,4).map(item).join('')}`:''}
+  ${mi.length?`<p style="margin:10px 0 4px;color:${PRI.mid[1]};font-weight:600">متوسطة (${mi.filter(x=>x.done).length}/${mi.length})</p>${mi.slice(0,3).map(item).join('')}`:''}
+  ${lo.length?`<p class="sub" style="margin-top:8px">ومهام عادية: ${lo.filter(x=>x.done).length} من ${lo.length}</p>`:''}
+  <p class="sub" style="margin-top:8px">${we.n?`أساسيات الأسبوع ${we.d} من ${we.n}`:''}${we.n&&me.n?' · ':''}${me.n?`أساسيات الشهر ${me.d} من ${me.n}`:''}</p></div>${evening}`;
+}
+function vRestSettings(){
+ return `<h2>أيام الراحة</h2><p class="sub">الأسبوع من ${esc(DAYS[S.wsDay??1])}. اضغط على اليوم لتجعله يوم راحة في كل الأسابيع، وتقدر تغيّره لأسبوع معيّن من تبويب الأسبوعي.</p>${restChips('default','q_restDef')}
+ <p class="sub" style="margin-top:6px">أيام العمل: ${7-(S.rest||[]).length} · أيام الراحة: ${(S.rest||[]).length}</p>`;
+}
+function prioAct(a,d,el){
+ switch(a){
+  case'q_pri':{const f=el.closest('form');f.elements.pri.value=d.p;f.querySelectorAll('[data-act=q_pri]').forEach(b=>{const on=b===el;b.classList.toggle('on',on);b.style.color=on?PRI[b.dataset.p][1]:'';b.style.fontWeight=on?'700':''});return}
+  case'q_mnav':ui.mm=ymAdd(ui.mm||ymOf(today()),+d.n);return render();
+  case'q_openWeek':ui.week=d.d;ui.tab='week';return render();
+  case'q_plan':ui.day=d.d;ui.tab='day';return go('tasks');
+  case'q_restDef':{S.rest=S.rest||[];const w=+d.w;S.rest=S.rest.includes(w)?S.rest.filter(x=>x!==w):[...S.rest,w];save();return render()}
+  case'q_restWeek':{S.weekRest??={};const ws=d.ws,cur=[...restOf(ws)],w=+d.w;S.weekRest[ws]=cur.includes(w)?cur.filter(x=>x!==w):[...cur,w];save();return render()}
+  case'q_restReset':{if(S.weekRest)delete S.weekRest[d.ws];save();return render()}
+  case'q_toM':{const t=getTask(d.id);t.moves=(t.moves||0)+1;t.origMonth??=t.month;t.month=d.m;save();closeSheet();render();return toast('رُحّلت إلى '+ymName(d.m))}
+ }
+}
+function prioSubmit(k,f,v){
+ if(k==='q_month'){S.tasks.push({id:uid(),title:v('title'),month:ui.mm||ymOf(today()),pri:v('pri')||'mid',done:false,kind:'month',sec:'tasks',created:Date.now()});return}
+}
+
 function vPlanSettings(){
  return `<h2>السجل والتقارير</h2>
  <form data-form="p_settings"><div class="f" style="margin-top:0"><div style="flex:1 1 150px"><label class="l" style="margin-top:0">بدأت السجل من</label><input class="in" type="date" name="startDate" value="${esc(S.startDate||today())}" style="width:100%"></div>
  <div style="flex:1 1 150px"><label class="l" style="margin-top:0">بداية الأسبوع</label>${sel('wsDay',[['6','السبت'],['0','الأحد'],['1','الاثنين']],String(S.wsDay??1),'style="width:100%"')}</div></div>
- <button class="btn" style="margin-top:10px">حفظ</button></form>`;
+ <button class="btn" style="margin-top:10px">حفظ</button></form>${vRestSettings()}`;
 }
 function planAct(a,d,el){
  const id=d.id;
@@ -1222,14 +1319,22 @@ function durField(val,label='كم ستأخذ منك؟'){
  return `<label class="l">${label}</label><div class="chips" style="gap:6px">${DUR_CHIPS.map(m=>`<button type="button" class="tag ${+val===m?'on':''}" style="min-height:36px${+val===m?';background:var(--ink);color:var(--bg)':''}" data-act="t_dur" data-n="${m}">${fmtDur(m)}</button>`).join('')}</div>
  <input class="in" name="dur" inputmode="numeric" value="${esc(val||'')}" placeholder="أو اكتب المدة بالدقائق" style="width:100%;margin-top:8px" aria-label="المدة بالدقائق">`;
 }
+const nowHM=()=>pad(new Date().getHours())+':'+pad(new Date().getMinutes());
+const hmOf=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
+function plannedStart(t){return t.time&&t.date?pd(t.date).getTime()+(+t.time.slice(0,2)*60+ +t.time.slice(3,5))*6e4:null}
+function lateBy(t,at=Date.now()){const ps=plannedStart(t);if(ps==null)return 0;return Math.round((at-(ps+(t.dur||0)*6e4))/6e4)}
 function doneSheet(t){
- sheet(`<h3>انتهت «${esc(t.title)}»؟</h3><p class="sub">خطّطت لها ${esc(fmtDur(t.dur))}. كم أخذت منك فعلًا؟</p>
- <button class="btn" style="width:100%;margin-top:12px" data-act="t_doneAs" data-id="${t.id}" data-n="${t.dur}">كما خطّطت (${esc(fmtDur(t.dur))})</button>
+ const now=Date.now(),el=t.startedAt?Math.max(1,Math.round((now-t.startedAt)/6e4)):null,late=lateBy(t,now);
+ sheet(`<h3>انتهت «${esc(t.title)}»؟</h3><p class="sub">الساعة الآن ${esc(fmtTime(nowHM()))} حسب جهازك${t.dur?` · خطّطت لها ${esc(fmtDur(t.dur))}`:''}.</p>
+ ${el!=null?`<p class="sub">بدأتها الساعة ${esc(fmtTime(hmOf(t.startedAt)))}، يعني مضى ${esc(fmtDur(el))}.</p><button class="btn" style="width:100%;margin-top:12px" data-act="t_doneAs" data-id="${t.id}" data-n="${el}">انتهت الآن (${esc(fmtDur(el))})</button>`
+ :late>30?`<div class="note" style="margin-top:10px">موعدها كان ${t.time?'الساعة '+esc(fmtTime(t.time)):''} وكان يفترض أن تنتهي قبل ${esc(fmtDur(late))}. اختر المدة التي أخذتها فعلًا، وسيُسجَّل أنك علّمتها متأخرًا الساعة ${esc(fmtTime(nowHM()))}. في المرة القادمة اضغط «ابدأ» عند البدء و«تم» عند الانتهاء.</div>`:''}
+ ${t.dur?`<button class="btn ${el!=null?'ghost':''}" style="width:100%;margin-top:12px" data-act="t_doneAs" data-id="${t.id}" data-n="${t.dur}">كما خطّطت (${esc(fmtDur(t.dur))})</button>`:''}
  <form data-form="t_done" data-id="${t.id}">${durField('', 'أو اختر الوقت الفعلي')}<button class="btn ghost" style="width:100%;margin-top:10px">حفظ الوقت الفعلي</button></form>`);
 }
 function finishTask(t,mins){
  if(!t.done)toggleTaskDone(t);
  t.actual=Math.max(0,Math.round(mins));
+ const lt=t.startedAt?0:lateBy(t,t.doneAt||Date.now());if(lt>30)t.lateMark=lt;else delete t.lateMark;
  const df=t.actual-(t.dur||0);
  if(t.dur&&df)setTimeout(()=>toast(df>0?`أخذت ${fmtDur(df)} أكثر مما خطّطت`:`وفّرت ${fmtDur(-df)} من وقتك`),2300);
 }
@@ -1611,9 +1716,10 @@ function taskSheet(secId,date){
  sheet(`<h3>مهمة جديدة</h3>
  <form data-form="task">
   <input class="in" name="title" required placeholder="ماذا ستفعل؟" style="width:100%" aria-label="المهمة">
-  <div class="seg" style="margin-top:10px"><button type="button" data-act="setD" data-d="${t}" class="${d===t?'on':''}">اليوم</button><button type="button" data-act="setD" data-d="${addD(t,1)}" class="${d===addD(t,1)?'on':''}">غدًا</button><button type="button" data-act="setD" data-d="week">هذا الأسبوع</button></div>
+  <div class="seg" style="margin-top:10px"><button type="button" data-act="setD" data-d="${t}" class="${d===t?'on':''}">اليوم</button><button type="button" data-act="setD" data-d="${addD(t,1)}" class="${d===addD(t,1)?'on':''}">غدًا</button><button type="button" data-act="setD" data-d="week">هذا الأسبوع</button><button type="button" data-act="setD" data-d="month">هذا الشهر</button></div>
   <div class="f"><input class="in" type="date" name="date" value="${d}" aria-label="التاريخ"><input class="in" type="time" name="time" aria-label="الوقت"></div>
   ${durField('')}
+  <label class="l">الأهمية</label>${priField('mid')}
   <input class="in" name="note" placeholder="ملاحظة (اختياري)" style="width:100%;margin-top:8px">
   <input type="hidden" name="kind" value="day">
   <label class="l">القسم</label>
@@ -1696,6 +1802,7 @@ document.addEventListener('click',async e=>{
  if(a&&a.startsWith('r_'))return deenAct(a,d,el);
  if(a&&a.startsWith('x_'))return econPlanAct(a,d);
  if(a&&a.startsWith('k_'))return linkAct(a,d);
+ if(a&&a.startsWith('q_'))return prioAct(a,d,el);
  if(a&&(a.startsWith('m_')||a==='mtab'||a==='mmon'))return moneyAct(a,d,el,e);
  if(a==='theme'){S.theme=d.k||(S.theme==='dark'?'light':'dark');save();render();return}
  if(a==='close'){if(e.target===el)closeSheet();return}
@@ -1713,9 +1820,12 @@ document.addEventListener('click',async e=>{
  if(a==='newSection')return sectionSheet();
  if(a==='editSection')return sectionSheet(sec(id));
  if(a==='sw'){e.preventDefault();const f=el.closest('form');f.color.value=d.c;f.querySelectorAll('.swatch button').forEach(b=>b.classList.toggle('on',b===el));return}
- if(a==='setD'){const f=el.closest('form');f.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b===el));
-  if(d.d==='week'){f.kind.value='week';f.date.disabled=true;f.time.disabled=true}else{f.kind.value='day';f.date.disabled=false;f.time.disabled=false;f.date.value=d.d}return}
- if(a==='toggleTask'){const t=getTask(id);if(!t.done&&t.dur)return doneSheet(t);toggleTaskDone(t);if(!t.done)delete t.actual;save();render();return}
+ if(a==='setD'){const f=el.closest('form'),E=f.elements;el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el));
+  if(d.d==='week'||d.d==='month'){E.kind.value=d.d;E.date.disabled=true;E.time.disabled=true}else{E.kind.value='day';E.date.disabled=false;E.time.disabled=false;E.date.value=d.d}return}
+ if(a==='toggleTask'){const t=getTask(id);
+  if(!t.done&&t.kind!=='week'&&t.kind!=='month'&&t.date>today())return toast('هذه المهمة لـ'+fmtShort(t.date)+'، ولا تُعلَّم منتهية قبل يومها حسب تاريخ جهازك');
+  lowFirstWarn(t);if(!t.done&&(t.dur||t.startedAt))return doneSheet(t);toggleTaskDone(t);if(!t.done)delete t.actual;else{const lt=lateBy(t);if(lt>30)t.lateMark=lt}save();render();return}
+ if(a==='startTask'){const t=getTask(id);if(t.startedAt){delete t.startedAt;toast('أُلغي البدء')}else{t.startedAt=Date.now();toast('بدأت الساعة '+fmtTime(nowHM()))}save();render();return}
  if(a==='upTask'){
   const t=getTask(id),l=t.kind==='week'?[]:dayTasks(t.date).filter(x=>isDev(x)===isDev(t)),i=l.indexOf(t),p=l[i-1];
   if(p&&p.time&&t.time){[p.time,t.time]=[t.time,p.time];save();ui.flash=id;render();toast('تم تقديم المهمة')}
@@ -1723,7 +1833,8 @@ document.addEventListener('click',async e=>{
  }
  if(a==='taskMenu'){const t=getTask(id);
   sheet(`<h3>تعديل المهمة</h3><form data-form="editTask" data-id="${t.id}"><input class="in" name="title" value="${esc(t.title)}" required style="width:100%">
-  ${t.kind==='week'?'':`<div class="f"><input class="in" type="date" name="date" value="${esc(t.date)}" aria-label="التاريخ"><input class="in" type="time" name="time" value="${esc(t.time||'')}" aria-label="الوقت"></div>`}
+  <label class="l">الأهمية</label>${priSel(priOf(t),'style="width:100%"')}
+  ${t.kind==='week'||t.kind==='month'?'':`<div class="f"><input class="in" type="date" name="date" value="${esc(t.date)}" aria-label="التاريخ"><input class="in" type="time" name="time" value="${esc(t.time||'')}" aria-label="الوقت"></div>`}
   ${durField(t.dur||'')}
   ${t.done?`<label class="l">الوقت الذي أخذته فعلًا (بالدقائق)</label><input class="in" name="actual" inputmode="numeric" value="${esc(t.actual??t.dur??'')}" style="width:100%">`:''}
   <textarea class="in" name="note" placeholder="ملاحظة أو تفاصيل" style="width:100%;margin-top:10px;min-height:60px">${esc(t.note||'')}</textarea>
@@ -1772,6 +1883,7 @@ document.addEventListener('submit',e=>{
  e.preventDefault();
  const f=e.target,v=n=>(f.elements[n]?.value??'').trim(),k=f.dataset.form,now=Date.now();
  if(k==='k_master'){linkSubmit(k,f,v);save();closeSheet();render();return}
+ if(k.startsWith('q_')){prioSubmit(k,f,v);save();render();return}
  if(k.startsWith('x_')){const r=econPlanSubmit(k,f,v);if(r===false||r==='keep')return;save();closeSheet();render();return}
  if(k.startsWith('r_')){if(deenSubmit(k,f,v)===false)return;save();closeSheet();render();return}
  if(k==='t_done'){if(timeSubmit(k,f,v)===false)return;save();closeSheet();render();return}
@@ -1779,13 +1891,13 @@ document.addEventListener('submit',e=>{
  if(k.startsWith('p_')){if(planSubmit(k,f,v)===false)return;save();closeSheet();render();return}
  if(k.startsWith('m_')){if(moneySubmit(k,f,v)===false)return;save();closeSheet();render();return}
  switch(k){
-  case'quickTask':S.tasks.push({id:uid(),title:v('title'),date:ui.day,time:v('time'),dur:num(v('dur'))||0,done:false,kind:'day',sec:'tasks',created:now});ui.flash=S.tasks.at(-1).id;break;
-  case'weekTask':S.tasks.push({id:uid(),title:v('title'),week:ui.week,done:false,kind:'week',sec:'tasks',created:now});break;
-  case'task':{const wk=v('kind')==='week';S.tasks.push(wk?{id:uid(),title:v('title'),week:weekStart(today()),done:false,kind:'week',sec:v('sec'),created:now}
+  case'quickTask':S.tasks.push({id:uid(),title:v('title'),date:ui.day,time:v('time'),dur:num(v('dur'))||0,pri:v('pri')||'mid',done:false,kind:'day',sec:'tasks',created:now});ui.flash=S.tasks.at(-1).id;break;
+  case'weekTask':S.tasks.push({id:uid(),title:v('title'),week:ui.week,pri:v('pri')||'mid',done:false,kind:'week',sec:'tasks',created:now});break;
+  case'task':{const wk=v('kind')==='week',mk=v('kind')==='month';S.tasks.push(mk?{id:uid(),title:v('title'),month:ymOf(today()),done:false,kind:'month',sec:v('sec'),created:now}:wk?{id:uid(),title:v('title'),week:weekStart(today()),done:false,kind:'week',sec:v('sec'),created:now}
     :{id:uid(),title:v('title'),date:v('date')||today(),time:v('time'),done:false,kind:'day',sec:v('sec'),created:now});
-    {const nt=S.tasks.at(-1),g=goalByRef(v('goal'));if(v('note'))nt.note=v('note');nt.dur=num(v('dur'))||0;if(g){nt.goal=g.ref;if(nt.sec==='tasks')nt.sec=g.sec}}
-    toast(wk?'أُضيفت لأهداف الأسبوع':'أُضيفت إلى '+fmtShort(v('date')||today())+(v('time')?' الساعة '+fmtTime(v('time')):''));break}
-  case'editTask':{const t=getTask(f.dataset.id);t.title=v('title');t.sec=v('sec');t.note=v('note');t.dur=num(v('dur'))||0;if(f.elements.actual){const ac=num(v('actual'));if(ac!=null)t.actual=Math.max(0,Math.round(ac))}{const g=goalByRef(v('goal'));if(g){t.goal=g.ref;if(t.sec==='tasks')t.sec=g.sec}else delete t.goal}if(t.kind!=='week'){const ch=t.time!==v('time')||t.date!==v('date');t.date=v('date')||t.date;t.time=v('time');if(ch)ui.flash=t.id}break}
+    {const nt=S.tasks.at(-1),g=goalByRef(v('goal'));if(v('note'))nt.note=v('note');nt.dur=num(v('dur'))||0;nt.pri=v('pri')||'mid';if(g){nt.goal=g.ref;if(nt.sec==='tasks')nt.sec=g.sec}}
+    toast(mk?'أُضيفت لمهام الشهر':wk?'أُضيفت لأهداف الأسبوع':'أُضيفت إلى '+fmtShort(v('date')||today())+(v('time')?' الساعة '+fmtTime(v('time')):''));break}
+  case'editTask':{const t=getTask(f.dataset.id);t.title=v('title');if(PRI[v('pri')])t.pri=v('pri');t.sec=v('sec');t.note=v('note');t.dur=num(v('dur'))||0;if(f.elements.actual){const ac=num(v('actual'));if(ac!=null)t.actual=Math.max(0,Math.round(ac))}{const g=goalByRef(v('goal'));if(g){t.goal=g.ref;if(t.sec==='tasks')t.sec=g.sec}else delete t.goal}if(t.kind!=='week'&&t.kind!=='month'){const ch=t.time!==v('time')||t.date!==v('date');t.date=v('date')||t.date;t.time=v('time');if(ch)ui.flash=t.id}break}
   case'e_habit':{const h=S.habits.find(x=>x.id===f.dataset.id);h.title=v('title');h.mode=v('mode');break}
   case'e_idea':S.ideas.find(x=>x.id===f.dataset.id).text=v('text');break;
   case'e_item':S.items.find(x=>x.id===f.dataset.id).text=v('text');break;
