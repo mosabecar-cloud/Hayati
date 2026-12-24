@@ -563,11 +563,11 @@ function mBudget(m){
      <span style="width:92px;flex:none">${esc(fmtShort(p.from))} – ${esc(fmtShort(p.to))}</span>
      <span class="bar2" style="flex:1;height:6px"><span style="width:${pst.pct}%;background:${pst.c}"></span></span>
      <span style="flex:none;direction:ltr">${esc(fm(ps))} / ${esc(fm(p.amount))}</span></div>`}).join('')}</div>`}
-  return `<button class="row" style="width:100%;text-align:start;display:block" data-act="m_cat" data-id="${x.id}">
-   <div style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:${esc(x.color)}"></span><b style="flex:1;font-weight:600">${esc(x.name)}</b>
+  return `<div class="row" style="display:block;padding:0"><button style="width:100%;text-align:start;display:block;background:none;border:0;color:inherit;font:inherit;padding:12px 14px" data-act="m_cat" data-id="${x.id}">
+   <div style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:${esc(x.color)}"></span><b style="flex:1;font-weight:600">${esc(x.name)}</b><span class="ib" style="min-width:30px;min-height:30px" aria-hidden="true">${ic('edit',16)}</span>
     <small style="color:${st.c};font-weight:600">${esc(st.t)}</small></div>
    <div class="bar2" style="margin-top:8px;height:10px"><span style="width:${st.pct}%;background:${st.c}"></span></div>
-   <small class="sub" style="display:block;margin-top:4px">${a?`صُرف ${esc(fm(sp))} من ${esc(fm(a))} · باقي ${esc(fm(a-sp))}`:`صُرف ${esc(fm(sp))} · اضغط لتحديد مبلغ`}</small>${pHtml}</button>`}).join('');
+   <small class="sub" style="display:block;margin-top:4px">${a?`صُرف ${esc(fm(sp))} من ${esc(fm(a))} · باقي ${esc(fm(a-sp))}`:`صُرف ${esc(fm(sp))} · اضغط لتحديد مبلغ أو تغيير الاسم`}</small>${pHtml}</button></div>`}).join('');
  return `<div class="hero"><form data-form="m_budget" class="f" style="margin:0"><label style="flex:1 1 100%" class="sub">ميزانية ${esc(ymName(m))}</label>
    <input class="in" name="total" inputmode="decimal" value="${b.total||''}" placeholder="مثال: 100000" aria-label="الميزانية"><button class="btn c">حفظ</button></form>
   <div class="bar2" style="margin-top:12px;background:var(--card)"><span style="width:${totSt.pct}%;background:${totSt.c}"></span></div>
@@ -577,7 +577,8 @@ function mBudget(m){
  <h2>الفئات</h2>
  <div class="list">${cards||''}</div>
  <form class="f" data-form="m_newCat"><input class="in" name="name" placeholder="فئة جديدة، مثال: المدارس" required aria-label="فئة جديدة"><button class="btn c">إضافة</button></form>
- <p class="sub" style="margin-top:10px">أخضر في البداية، أصفر بعد النصف، وأحمر عندما يبقى أقل من ${esc(M().redAt)}٪.</p>`;
+ <p class="sub" style="margin-top:10px">الفئات لك: أضف ما تحتاجه، واضغط على أي فئة لتغيير اسمها أو لونها أو مبلغها أو حذفها.</p>
+ <p class="sub" style="margin-top:6px">أخضر في البداية، أصفر بعد النصف، وأحمر عندما يبقى أقل من ${esc(M().redAt)}٪.</p>`;
 }
 function mWallets(){
  const grp=(title,ks)=>{const l=M().wallets.filter(w=>ks.includes(w.kind));
@@ -607,7 +608,8 @@ function txSheet(type,t){
  sheet(`<h3 style="color:${isOut?c:GREEN}">${t?'تعديل':''} ${isOut?'مصروف':'دخل'}</h3>
  <form data-form="m_tx" data-type="${type}" data-id="${esc(t?.id||'')}">
   <input class="in" name="amount" inputmode="decimal" required placeholder="المبلغ" value="${esc(t?.amount??'')}" style="width:100%;font-size:22px" aria-label="المبلغ">
-  ${isOut?`<label class="l">الفئة</label>${sel('cat',[...M().cats.map(x=>[x.id,x.name]),['','خارج الميزانية (طارئ)']],t?.cat??M().cats[0]?.id??'','style="width:100%"')}`
+  ${isOut?`<label class="l" style="display:flex;justify-content:space-between;align-items:center"><span>الفئة</span><button type="button" class="tag" data-act="m_manageCats">تعديل الفئات</button></label>${sel('cat',[...M().cats.map(x=>[x.id,x.name]),['','خارج الميزانية (طارئ)'],['__new','+ فئة جديدة…']],t?.cat??M().cats[0]?.id??'','style="width:100%"')}
+  <input class="in" name="newCat" id="newCat" placeholder="اسم الفئة الجديدة، مثال: المدارس" style="width:100%;margin-top:8px;display:none" aria-label="اسم الفئة الجديدة">`
    :`<label class="l">مصدر الدخل</label><input class="in" name="source" value="${esc(t?.source||'')}" placeholder="مثال: الراتب، مبلغ من شخص" style="width:100%">`}
   <div class="f"><div style="flex:1 1 140px"><label class="l" style="margin-top:0">${isOut?'من':'إلى'}</label>${sel('wallet',isOut?wOptsBal():wOpts(),t?.wallet||M().wallets[0]?.id,'style="width:100%"')}</div>
   <div style="flex:1 1 140px"><label class="l" style="margin-top:0">التاريخ</label><input class="in" type="date" name="date" value="${esc(t?.date||today())}" style="width:100%"></div></div>
@@ -644,7 +646,7 @@ function catSheet(x){
   <label class="l">مرتبطة بمجال (يظهر صرفها فيه)</label>${sel('catsec',[['','لا'],...S.sections.filter(z=>!['ideas','money'].includes(z.type)).map(z=>[z.id,z.name])],x.sec||(x.sport?'sport':''),'style="width:100%"')}
   <label class="l">اللون</label><input type="hidden" name="color" value="${esc(x.color)}">
   <div class="swatch">${COLORS.map(cc=>`<button type="button" style="--c:${cc}" class="${cc===x.color?'on':''}" data-act="sw" data-c="${cc}" aria-label="لون"></button>`).join('')}</div>
-  <div class="f" style="margin-top:16px"><button class="btn" style="flex:1">حفظ</button><button type="button" class="btn red" data-act="m_delCat" data-id="${x.id}">حذف الفئة</button></div></form>`);
+  <div class="f" style="margin-top:16px"><button class="btn" style="flex:1">حفظ</button><button type="button" class="btn ghost" data-act="m_catUp" data-id="${x.id}">قدّمها في القائمة</button><button type="button" class="btn red" data-act="m_delCat" data-id="${x.id}">حذف الفئة</button></div></form>`);
 }
 const perRow=(p={})=>`<div class="f per" style="margin-top:6px;align-items:center"><input class="in" type="date" value="${esc(p.from||'')}" data-p="from" aria-label="من" style="flex:1 1 120px"><input class="in" type="date" value="${esc(p.to||'')}" data-p="to" aria-label="إلى" style="flex:1 1 120px"><input class="in" inputmode="decimal" value="${esc(p.amount??'')}" data-p="amount" placeholder="المبلغ" aria-label="المبلغ" style="flex:1 1 90px"><button type="button" class="ib" data-act="m_delPer" aria-label="حذف الفترة">${ic('x',18)}</button></div>`;
 function personSheet(p){
@@ -687,6 +689,8 @@ function moneyAct(a,d,el,e){
   case'm_wallet':return walletSheet(M().wallets.find(w=>w.id===id));
   case'm_delWallet':return confirmSheet('حذف هذا الصندوق؟ حركاته تبقى بدون صندوق.','حذف',()=>{M().wallets=M().wallets.filter(w=>w.id!==id);save();render()});
   case'm_cat':return catSheet(cat(id));
+  case'm_manageCats':closeSheet();ui.mtab='budget';if(route!=='sec-money')return go('sec-money');return render();
+  case'm_catUp':{const l=M().cats,i=l.findIndex(x=>x.id===id);if(i>0){[l[i-1],l[i]]=[l[i],l[i-1]];save();render();toast('قُدّمت الفئة')}return}
   case'm_delCat':return confirmSheet('حذف هذه الفئة؟ مصاريفها تصبح خارج الميزانية.','حذف',()=>{M().cats=M().cats.filter(x=>x.id!==id);M().tx.forEach(t=>{if(t.cat===id)t.cat=''});save();render()});
   case'm_addPer':$('#pers').insertAdjacentHTML('beforeend',perRow());return;
   case'm_delPer':el.closest('.per').remove();return;
@@ -707,7 +711,8 @@ function moneySubmit(k,f,v){
  switch(k){
   case'm_tx':{if(amt==null||amt<=0){toast('اكتب المبلغ رقمًا');return false}
    const o={type:f.dataset.type,amount:amt,date:v('date')||today(),wallet:v('wallet'),note:v('note')};
-   if(o.type==='out'){o.cat=v('cat');o.club=v('club')||undefined;if(o.club&&!o.cat)o.cat=sportCat()}else o.source=v('source');
+   if(o.type==='out'&&v('cat')==='__new'){const nm=v('newCat');if(!nm){toast('اكتب اسم الفئة الجديدة');return false}let c=M().cats.find(x=>x.name===nm);if(!c){c={id:uid(),name:nm,color:COLORS[M().cats.length%COLORS.length]};M().cats.push(c)}f.elements.cat.value='';f.elements.cat.dataset.nc=c.id}
+   if(o.type==='out'){o.cat=f.elements.cat.dataset.nc||v('cat');o.club=v('club')||undefined;if(o.club&&!o.cat)o.cat=sportCat()}else o.source=v('source');
    const id=f.dataset.id,old=id?M().tx.find(t=>t.id===id):null;
    if(o.type==='out'&&noFunds(o.wallet,amt,old))return false;if(id)Object.assign(M().tx.find(t=>t.id===id),o);else M().tx.push({id:uid(),at:now,...o});
    ui.month=ymOf(o.date);
@@ -1981,7 +1986,7 @@ document.addEventListener('click',async e=>{
  if(a==='wipe')return confirmSheet('مسح كل بياناتك من هذا الجهاز؟ لا يمكن التراجع.','امسح الكل',()=>{S=fresh();save();go('home');toast('تم المسح')});
 });
 document.addEventListener('input',e=>{if(e.target.dataset.act==='pv')$('#pv').textContent=e.target.value+'%';if(e.target.dataset.calc)recalc(e.target.form)});
-document.addEventListener('change',e=>{if(e.target.dataset.calc)recalc(e.target.form)});
+document.addEventListener('change',e=>{if(e.target.dataset.calc)recalc(e.target.form);if(e.target.name==='cat'&&e.target.form?.dataset.form==='m_tx'){const n=e.target.form.querySelector('#newCat');if(n){const on=e.target.value==='__new';n.style.display=on?'':'none';n.required=on;if(on)n.focus()}}});
 document.addEventListener('change',e=>{
  const el=e.target;
  if(el.dataset.time){setTime(el.dataset.time,el.value);return}
